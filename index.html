@@ -1,0 +1,695 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Curio · Stay curious</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#10141c"><link rel="icon" href="icon-192.png"><style>
+body{margin:0;background:#10141c;color:#f2f1ed;font:16px/1.6 system-ui,sans-serif;padding:16px 16px 90px}
+h1{font:500 28px/1.2 Georgia,serif;margin:10px 0 16px}
+.eyebrow{color:#a5e8d2;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+.card{background:#1b2230;border:1px solid #344052;border-radius:20px;padding:18px;margin-bottom:14px}
+.title{font-size:19px;font-weight:700;margin:8px 0}
+.muted{color:#acb8cb;font-size:14px}
+button{display:block;width:100%;padding:13px;margin-top:10px;border:0;border-radius:14px;background:#a5e8d2;color:#102920;font:700 15px system-ui;cursor:pointer}
+button.ghost{background:transparent;color:#acb8cb;border:1px solid #344052}
+button.small{display:inline-block;width:auto;padding:9px 13px;margin:5px 5px 0 0;font-size:13px}
+a{color:#a5e8d2;text-decoration:none}
+input,textarea{display:block;width:100%;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:11px;margin:6px 0 12px;font:inherit}
+textarea{min-height:70px;resize:vertical}
+label{display:block;font-size:13px;color:#acb8cb;margin:8px 0 4px}
+#status,#feedStatus,#findStatus,#ideaStatus,#manualStatus{background:#1b2230;border:1px solid #344052;border-radius:14px;padding:11px;margin-bottom:14px;min-height:36px}
+.quote{font:20px/1.5 Georgia,serif;color:#f6d5bb;border-left:3px solid #a5e8d2;padding-left:12px;margin:8px 0}
+.pill{display:inline-block;font-size:12px;background:#ffffff09;color:#d3dded;padding:5px 10px;border-radius:30px;margin:3px 4px 3px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0d1117;border-top:1px solid #344052;display:flex;justify-content:space-around;padding:8px 0;z-index:10}
+nav button{display:block;width:auto;padding:8px 10px;margin:0;background:transparent;color:#acb8cb;font:600 12px system-ui;border:0;border-radius:10px}
+nav button.active{color:#a5e8d2;background:#1b2230}
+</style></head><body><div id="errorBanner" style="display:none;background:#f87171;color:#1a1a1a;padding:10px 14px;font-size:13px"></div>
+<div id="tab-discover"><div class="eyebrow">Discover</div><h1>Where will your<br>curiosity take you?</h1><div style="display:flex;gap:8px;margin-bottom:6px"><select id="srcFilter" onchange="setFilter()" style="flex:1;min-width:0;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:10px;font:inherit"><option value="">All sources</option></select><input id="qFilter" placeholder="Search, then Enter" onchange="setFilter()" style="flex:1;min-width:0;margin:0"></div><div id="status">Your discovery pool is empty. Refresh feeds or add a link.</div><div id="card"></div><button onclick="discover()">✦ Surprise me with something new</button></div>
+<div id="tab-feeds" style="display:none"><div class="eyebrow">Feeds</div><div id="feedStatus">Tap “Refresh feeds” to add recent articles to Discover.</div><button onclick="refreshAll()">↻ Refresh all feeds</button><div id="feedList"></div><div style="margin-top:20px" class="eyebrow">Add your own feed</div><label>Feed name<input id="feedName" placeholder="e.g. My favorite blog"></label><label>RSS / Atom URL<input id="feedUrl" type="url" placeholder="https://example.com/feed"></label><button onclick="addFeed()">＋ Add this feed</button><div style="margin-top:20px" class="eyebrow">Your own proxy (optional)</div><div class="muted" style="font-size:13px">Paste the address of your own Cloudflare Worker (see the setup notes). Leave blank to use the public proxies.</div><input id="proxyUrl" type="url" placeholder="https://curio-proxy.yourname.workers.dev"><button class="ghost" onclick="saveProxy()">Save proxy</button><div id="proxyStatus" class="muted" style="font-size:13px"></div><div style="margin-top:20px" class="eyebrow">Suggested feeds</div><div id="suggestedFeeds"></div></div>
+<div id="tab-find" style="display:none"><div class="eyebrow">Find</div><div id="findStatus">Enter a search term below.</div><input id="findQuery" placeholder="e.g. Stoicism, quantum physics, Jane Austen"><button onclick="searchBooks()">📚 Search Open Library</button><button class="ghost" onclick="searchArchive()">🏛️ Search Internet Archive</button><div id="findResults"></div></div>
+<div id="tab-ideas" style="display:none"><div class="eyebrow">Ideas</div><div id="ideaStatus">No ideas saved yet.</div><label>Short quote or your own idea<textarea id="ideaText"></textarea></label><label>Book / article<input id="ideaSource"></label><label>Author<input id="ideaAuthor"></label><label>Your explanation<textarea id="ideaExplain" placeholder="What does this mean to you?"></textarea></label><label>Tags<input id="ideaTags" placeholder="philosophy, learning"></label><label>Source URL<input id="ideaUrl" type="url"></label><label>Image URL (optional)<input id="ideaImage" type="url"></label><button onclick="saveIdea()">Keep this thought</button><div id="ideaList"></div><div style="margin-top:20px" class="eyebrow">Saved articles</div><div id="savedList"></div></div>
+<div id="tab-sources" style="display:none"><div class="eyebrow">Sources</div><input id="sourceSearch" placeholder="Search sources…" oninput="renderSources()"><div id="sourceList"></div></div>
+<div id="tab-add" style="display:none"><div class="eyebrow">Add link</div><div id="manualStatus">Add any article, video, or page you want in your discovery pool.</div><label>Title<input id="manualTitle"></label><label>URL<input id="manualUrl" type="url"></label><label>Summary / why it interests you<textarea id="manualSummary"></textarea></label><label>Tags (comma separated)<input id="manualTags" placeholder="science, philosophy"></label><label>Image URL (optional)<input id="manualImage" type="url"></label><button onclick="addManual()">Add to Discover</button></div>
+<nav><button id="nav-discover" onclick="showTab('discover')">Discover</button><button id="nav-feeds" onclick="showTab('feeds')">Feeds</button><button id="nav-find" onclick="showTab('find')">Find</button><button id="nav-ideas" onclick="showTab('ideas')">Ideas</button><button id="nav-sources" onclick="showTab('sources')">Sources</button><button id="nav-add" onclick="showTab('add')">Add</button></nav>
+<div style="margin-top:24px" class="eyebrow">Backup</div>
+<button class="ghost" onclick="exportData()">⬇️ Export backup (JSON)</button>
+<button class="ghost" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
+<input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
+<script>
+"use strict";
+var DATA={"sources": [{"id": "1", "type": "Rabbit hole", "title": "NASA Science", "url": "https://science.nasa.gov/", "summary": "NASA’s portal for astronomy, Earth science, heliophysics, planets, and biological research.", "tags": ["Science", "Space", "Nature"], "level": 30, "minutes": "NASA", "source": "", "added": 1700000000000, "status": "new", "feedback": null, "notes": ""}, {"id": "2", "type": "Rabbit hole", "title": "NASA Image and Video Library", "url": "https://images.nasa.gov/", "summary": "Public images and videos from NASA missions, Earth observation, and astronomy.", "tags": ["Space", "Science", "Art"], "level": 20, "minutes": "NASA", "source": "", "added": 1700000000001, "status": "new", "feedback": null, "notes": ""}, {"id": "3", "type": "Article", "title": "ESA Space for Kids", "url": "https://www.esa.int/kids/en/learn", "summary": "Accessible explanations of space, planets, rockets, and Earth observation.", "tags": ["Space", "Science"], "level": 15, "minutes": "ESA", "source": "", "added": 1700000000002, "status": "new", "feedback": null, "notes": ""}, {"id": "4", "type": "Rabbit hole", "title": "Royal Society Topics", "url": "https://royalsociety.org/topics-policy/", "summary": "Science explainers and policy resources across major research areas.", "tags": ["Science", "Technology"], "level": 20, "minutes": "Royal Society", "source": "", "added": 1700000000003, "status": "new", "feedback": null, "notes": ""}, {"id": "5", "type": "Article", "title": "Understanding Science", "url": "https://undsci.berkeley.edu/", "summary": "How evidence, models, testing, and scientific consensus work.", "tags": ["Science", "Philosophy"], "level": 25, "minutes": "UC Berkeley", "source": "", "added": 1700000000004, "status": "new", "feedback": null, "notes": ""}, {"id": "6", "type": "Rabbit hole", "title": "Nobel Prize Education", "url": "https://www.nobelprize.org/educational/", "summary": "Interactive lessons on major scientific discoveries.", "tags": ["Science", "History"], "level": 25, "minutes": "Nobel Prize", "source": "", "added": 1700000000005, "status": "new", "feedback": null, "notes": ""}, {"id": "7", "type": "Video", "title": "Khan Academy Biology", "url": "https://www.khanacademy.org/science/biology", "summary": "Cells, genetics, evolution, ecology, and physiology.", "tags": ["Science", "Health", "Nature"], "level": 30, "minutes": "Khan Academy", "source": "", "added": 1700000000006, "status": "new", "feedback": null, "notes": ""}, {"id": "8", "type": "Video", "title": "Khan Academy Physics", "url": "https://www.khanacademy.org/science/physics", "summary": "Motion, forces, energy, waves, electricity, and more.", "tags": ["Science", "Mathematics"], "level": 30, "minutes": "Khan Academy", "source": "", "added": 1700000000007, "status": "new", "feedback": null, "notes": ""}, {"id": "9", "type": "Video", "title": "Khan Academy Chemistry", "url": "https://www.khanacademy.org/science/chemistry", "summary": "Atoms, reactions, bonding, thermodynamics, and organic chemistry.", "tags": ["Science"], "level": 30, "minutes": "Khan Academy", "source": "", "added": 1700000000008, "status": "new", "feedback": null, "notes": ""}, {"id": "10", "type": "Video", "title": "Veritasium", "url": "https://www.youtube.com/@veritasium", "summary": "Physics, engineering, mathematics, and scientific thinking.", "tags": ["Science", "Technology", "Mathematics"], "level": 20, "minutes": "YouTube", "source": "", "added": 1700000000009, "status": "new", "feedback": null, "notes": ""}, {"id": "11", "type": "Video", "title": "Kurzgesagt", "url": "https://www.youtube.com/@kurzgesagt", "summary": "Animated explainers on science, space, health, technology, and society.", "tags": ["Science", "Space", "Health"], "level": 15, "minutes": "YouTube", "source": "", "added": 1700000000010, "status": "new", "feedback": null, "notes": ""}, {"id": "12", "type": "Video", "title": "TED-Ed", "url": "https://www.youtube.com/@TEDEd", "summary": "Short animated lessons across many subjects.", "tags": ["Science", "History", "Philosophy"], "level": 10, "minutes": "TED-Ed", "source": "", "added": 1700000000011, "status": "new", "feedback": null, "notes": ""}, {"id": "13", "type": "Video", "title": "Royal Institution", "url": "https://www.youtube.com/@TheRoyalInstitution", "summary": "Talks and demonstrations on science and technology.", "tags": ["Science", "Technology"], "level": 30, "minutes": "Royal Institution", "source": "", "added": 1700000000012, "status": "new", "feedback": null, "notes": ""}, {"id": "14", "type": "Video", "title": "Khan Academy Mathematics", "url": "https://www.khanacademy.org/math", "summary": "Arithmetic through calculus, statistics, and linear algebra.", "tags": ["Mathematics", "Science"], "level": 30, "minutes": "Khan Academy", "source": "", "added": 1700000000013, "status": "new", "feedback": null, "notes": ""}, {"id": "15", "type": "Video", "title": "3Blue1Brown", "url": "https://www.youtube.com/@3blue1brown", "summary": "Visual explanations of calculus, linear algebra, probability, and neural networks.", "tags": ["Mathematics", "Technology"], "level": 20, "minutes": "YouTube", "source": "", "added": 1700000000014, "status": "new", "feedback": null, "notes": ""}, {"id": "16", "type": "Rabbit hole", "title": "Mathigon", "url": "https://mathigon.org/", "summary": "Interactive courses and visual mathematics.", "tags": ["Mathematics"], "level": 25, "minutes": "Mathigon", "source": "", "added": 1700000000015, "status": "new", "feedback": null, "notes": ""}, {"id": "17", "type": "Rabbit hole", "title": "Brilliant", "url": "https://brilliant.org/", "summary": "Interactive problem-solving in math, science, and computing.", "tags": ["Mathematics", "Science", "Technology"], "level": 20, "minutes": "Brilliant", "source": "", "added": 1700000000016, "status": "new", "feedback": null, "notes": ""}, {"id": "18", "type": "Rabbit hole", "title": "Wolfram MathWorld", "url": "https://mathworld.wolfram.com/", "summary": "A reference encyclopedia of mathematical topics.", "tags": ["Mathematics"], "level": 15, "minutes": "Wolfram", "source": "", "added": 1700000000017, "status": "new", "feedback": null, "notes": ""}, {"id": "19", "type": "Video", "title": "Numberphile", "url": "https://www.youtube.com/@numberphile", "summary": "Interesting numbers, puzzles, and mathematical ideas.", "tags": ["Mathematics"], "level": 15, "minutes": "YouTube", "source": "", "added": 1700000000018, "status": "new", "feedback": null, "notes": ""}, {"id": "20", "type": "Rabbit hole", "title": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/", "summary": "Free university materials across science, engineering, computing, and humanities.", "tags": ["Technology", "Science", "Mathematics"], "level": 45, "minutes": "MIT", "source": "", "added": 1700000000019, "status": "new", "feedback": null, "notes": ""}, {"id": "21", "type": "Rabbit hole", "title": "freeCodeCamp", "url": "https://www.freecodecamp.org/learn/", "summary": "Interactive lessons in web development, data, and programming.", "tags": ["Technology", "Career"], "level": 45, "minutes": "freeCodeCamp", "source": "", "added": 1700000000020, "status": "new", "feedback": null, "notes": ""}, {"id": "22", "type": "Rabbit hole", "title": "The Odin Project", "url": "https://www.theodinproject.com/", "summary": "Project-based web-development learning path.", "tags": ["Technology", "Career"], "level": 45, "minutes": "The Odin Project", "source": "", "added": 1700000000021, "status": "new", "feedback": null, "notes": ""}, {"id": "23", "type": "Article", "title": "MDN Web Docs Learn", "url": "https://developer.mozilla.org/en-US/docs/Learn", "summary": "HTML, CSS, JavaScript, and web accessibility.", "tags": ["Technology"], "level": 30, "minutes": "MDN", "source": "", "added": 1700000000022, "status": "new", "feedback": null, "notes": ""}, {"id": "24", "type": "Rabbit hole", "title": "Google Codelabs", "url": "https://codelabs.developers.google.com/", "summary": "Hands-on tutorials for Android, web, AI, and cloud tools.", "tags": ["Technology"], "level": 40, "minutes": "Google", "source": "", "added": 1700000000023, "status": "new", "feedback": null, "notes": ""}, {"id": "25", "type": "Rabbit hole", "title": "Arduino Documentation", "url": "https://docs.arduino.cc/", "summary": "Electronics, sensors, and physical computing.", "tags": ["Technology", "Design"], "level": 30, "minutes": "Arduino", "source": "", "added": 1700000000024, "status": "new", "feedback": null, "notes": ""}, {"id": "26", "type": "Rabbit hole", "title": "Raspberry Pi Projects", "url": "https://www.raspberrypi.com/learn/", "summary": "Beginner projects in coding, electronics, robotics, and computing.", "tags": ["Technology", "Design"], "level": 35, "minutes": "Raspberry Pi", "source": "", "added": 1700000000025, "status": "new", "feedback": null, "notes": ""}, {"id": "27", "type": "Video", "title": "Computerphile", "url": "https://www.youtube.com/@Computerphile", "summary": "Computing, cryptography, networks, programming, and AI.", "tags": ["Technology", "Mathematics"], "level": 15, "minutes": "YouTube", "source": "", "added": 1700000000026, "status": "new", "feedback": null, "notes": ""}, {"id": "28", "type": "Video", "title": "The Coding Train", "url": "https://www.youtube.com/@TheCodingTrain", "summary": "Creative coding and beginner-friendly programming projects.", "tags": ["Technology", "Art"], "level": 25, "minutes": "YouTube", "source": "", "added": 1700000000027, "status": "new", "feedback": null, "notes": ""}, {"id": "29", "type": "Article", "title": "Stanford AI Index", "url": "https://aiindex.stanford.edu/report/", "summary": "Data and analysis on AI capability, investment, policy, and impact.", "tags": ["Technology", "Economics"], "level": 30, "minutes": "Stanford HAI", "source": "", "added": 1700000000028, "status": "new", "feedback": null, "notes": ""}, {"id": "30", "type": "Rabbit hole", "title": "World History Encyclopedia", "url": "https://www.worldhistory.org/", "summary": "Reference articles and timelines across world history.", "tags": ["History"], "level": 25, "minutes": "World History Encyclopedia", "source": "", "added": 1700000000029, "status": "new", "feedback": null, "notes": ""}, {"id": "31", "type": "Rabbit hole", "title": "British Museum Collection", "url": "https://www.britishmuseum.org/collection", "summary": "Objects, cultures, and histories from the British Museum.", "tags": ["History", "Art"], "level": 30, "minutes": "British Museum", "source": "", "added": 1700000000030, "status": "new", "feedback": null, "notes": ""}, {"id": "32", "type": "Rabbit hole", "title": "Library of Congress Collections", "url": "https://www.loc.gov/collections/", "summary": "Photographs, maps, manuscripts, recordings, and historical documents.", "tags": ["History", "Art"], "level": 30, "minutes": "Library of Congress", "source": "", "added": 1700000000031, "status": "new", "feedback": null, "notes": ""}, {"id": "33", "type": "Article", "title": "US National Archives Founding Documents", "url": "https://www.archives.gov/founding-docs", "summary": "Primary documents and context for U.S. founding history.", "tags": ["History", "Politics"], "level": 25, "minutes": "US National Archives", "source": "", "added": 1700000000032, "status": "new", "feedback": null, "notes": ""}, {"id": "34", "type": "Rabbit hole", "title": "Internet Archive Texts", "url": "https://archive.org/details/texts", "summary": "Books, films, audio, and archived web pages.", "tags": ["History", "Books", "Art"], "level": 30, "minutes": "Internet Archive", "source": "", "added": 1700000000033, "status": "new", "feedback": null, "notes": ""}, {"id": "35", "type": "Rabbit hole", "title": "The Map as History", "url": "https://www.the-map-as-history.com/", "summary": "Animated historical maps of political and cultural change.", "tags": ["History", "Geography"], "level": 20, "minutes": "The Map as History", "source": "", "added": 1700000000034, "status": "new", "feedback": null, "notes": ""}, {"id": "36", "type": "Rabbit hole", "title": "British Library Discovering Literature", "url": "https://www.bl.uk/discovering-literature", "summary": "Manuscripts, recordings, and literary context.", "tags": ["History", "Books", "Art"], "level": 30, "minutes": "British Library", "source": "", "added": 1700000000035, "status": "new", "feedback": null, "notes": ""}, {"id": "37", "type": "Rabbit hole", "title": "Stanford Encyclopedia of Philosophy", "url": "https://plato.stanford.edu/", "summary": "In-depth entries on philosophy, logic, ethics, mind, and science.", "tags": ["Philosophy"], "level": 40, "minutes": "Stanford University", "source": "", "added": 1700000000036, "status": "new", "feedback": null, "notes": ""}, {"id": "38", "type": "Rabbit hole", "title": "Internet Encyclopedia of Philosophy", "url": "https://iep.utm.edu/", "summary": "Accessible peer-reviewed philosophy reference.", "tags": ["Philosophy"], "level": 30, "minutes": "IEP", "source": "", "added": 1700000000037, "status": "new", "feedback": null, "notes": ""}, {"id": "39", "type": "Rabbit hole", "title": "PhilPapers Browse", "url": "https://philpapers.org/browse/", "summary": "A structured index of academic philosophy.", "tags": ["Philosophy"], "level": 30, "minutes": "PhilPapers", "source": "", "added": 1700000000038, "status": "new", "feedback": null, "notes": ""}, {"id": "40", "type": "Rabbit hole", "title": "APA Psychology Topics", "url": "https://www.apa.org/topics", "summary": "Research-based explainers on behavior and mental health.", "tags": ["Psychology", "Health"], "level": 20, "minutes": "APA", "source": "", "added": 1700000000039, "status": "new", "feedback": null, "notes": ""}, {"id": "41", "type": "Rabbit hole", "title": "NIMH Health Topics", "url": "https://www.nimh.nih.gov/health/topics", "summary": "Evidence-based mental-health information.", "tags": ["Psychology", "Health"], "level": 20, "minutes": "NIH", "source": "", "added": 1700000000040, "status": "new", "feedback": null, "notes": ""}, {"id": "42", "type": "Rabbit hole", "title": "Greater Good Science Center", "url": "https://greatergood.berkeley.edu/", "summary": "Research on wellbeing, empathy, gratitude, and behavior.", "tags": ["Psychology", "Health"], "level": 15, "minutes": "UC Berkeley", "source": "", "added": 1700000000041, "status": "new", "feedback": null, "notes": ""}, {"id": "43", "type": "Video", "title": "The School of Life", "url": "https://www.youtube.com/@theschooloflifetv", "summary": "Philosophy and psychology applied to everyday life.", "tags": ["Philosophy", "Psychology"], "level": 12, "minutes": "YouTube", "source": "", "added": 1700000000042, "status": "new", "feedback": null, "notes": ""}, {"id": "44", "type": "Rabbit hole", "title": "Our World in Data", "url": "https://ourworldindata.org/", "summary": "Data-driven explainers on health, poverty, energy, climate, and development.", "tags": ["Economics", "Health", "Politics"], "level": 25, "minutes": "Our World in Data", "source": "", "added": 1700000000043, "status": "new", "feedback": null, "notes": ""}, {"id": "45", "type": "Rabbit hole", "title": "World Bank Data", "url": "https://data.worldbank.org/", "summary": "Global indicators on development, health, education, and economics.", "tags": ["Economics", "Politics"], "level": 20, "minutes": "World Bank", "source": "", "added": 1700000000044, "status": "new", "feedback": null, "notes": ""}, {"id": "46", "type": "Rabbit hole", "title": "IMF Finance and Development", "url": "https://www.imf.org/en/Publications/fandd", "summary": "Accessible articles on economics, finance, and policy.", "tags": ["Economics", "Politics"], "level": 20, "minutes": "IMF", "source": "", "added": 1700000000045, "status": "new", "feedback": null, "notes": ""}, {"id": "47", "type": "Rabbit hole", "title": "Federal Reserve Research", "url": "https://www.federalreserve.gov/econres.htm", "summary": "Research and data on inflation, employment, banking, and the economy.", "tags": ["Economics", "Politics"], "level": 25, "minutes": "Federal Reserve", "source": "", "added": 1700000000046, "status": "new", "feedback": null, "notes": ""}, {"id": "48", "type": "Video", "title": "Khan Academy Economics", "url": "https://www.khanacademy.org/economics-finance-domain", "summary": "Microeconomics, macroeconomics, finance, and personal finance.", "tags": ["Economics", "Career"], "level": 30, "minutes": "Khan Academy", "source": "", "added": 1700000000047, "status": "new", "feedback": null, "notes": ""}, {"id": "49", "type": "Rabbit hole", "title": "Pew Research Center", "url": "https://www.pewresearch.org/", "summary": "Nonpartisan research on demographics, technology, politics, and society.", "tags": ["Politics", "Economics", "Technology"], "level": 20, "minutes": "Pew Research Center", "source": "", "added": 1700000000048, "status": "new", "feedback": null, "notes": ""}, {"id": "50", "type": "Rabbit hole", "title": "WHO Health Topics", "url": "https://www.who.int/health-topics", "summary": "Global public-health overviews and evidence.", "tags": ["Health", "Science"], "level": 20, "minutes": "WHO", "source": "", "added": 1700000000049, "status": "new", "feedback": null, "notes": ""}, {"id": "51", "type": "Rabbit hole", "title": "CDC Health Topics", "url": "https://www.cdc.gov/health-topics.html", "summary": "Public-health information on prevention and disease.", "tags": ["Health"], "level": 20, "minutes": "CDC", "source": "", "added": 1700000000050, "status": "new", "feedback": null, "notes": ""}, {"id": "52", "type": "Rabbit hole", "title": "NHS Conditions A to Z", "url": "https://www.nhs.uk/conditions/", "summary": "Plain-language medical information.", "tags": ["Health"], "level": 15, "minutes": "NHS", "source": "", "added": 1700000000051, "status": "new", "feedback": null, "notes": ""}, {"id": "53", "type": "Rabbit hole", "title": "National Geographic Animals", "url": "https://www.nationalgeographic.com/animals", "summary": "Wildlife, ecosystems, and conservation.", "tags": ["Nature", "Science"], "level": 20, "minutes": "National Geographic", "source": "", "added": 1700000000052, "status": "new", "feedback": null, "notes": ""}, {"id": "54", "type": "Rabbit hole", "title": "iNaturalist", "url": "https://www.inaturalist.org/", "summary": "Identify species and explore biodiversity observations.", "tags": ["Nature", "Science"], "level": 20, "minutes": "iNaturalist", "source": "", "added": 1700000000053, "status": "new", "feedback": null, "notes": ""}, {"id": "55", "type": "Rabbit hole", "title": "Audubon Bird Guide", "url": "https://www.audubon.org/bird-guide", "summary": "Identify birds and learn about habitats.", "tags": ["Nature"], "level": 20, "minutes": "Audubon", "source": "", "added": 1700000000054, "status": "new", "feedback": null, "notes": ""}, {"id": "56", "type": "Video", "title": "BBC Earth", "url": "https://www.youtube.com/@BBCEarth", "summary": "Nature documentaries and environmental stories.", "tags": ["Nature", "Science"], "level": 20, "minutes": "BBC Earth", "source": "", "added": 1700000000055, "status": "new", "feedback": null, "notes": ""}, {"id": "57", "type": "Rabbit hole", "title": "Wiktionary", "url": "https://en.wiktionary.org/", "summary": "Definitions, etymology, pronunciation, and translations.", "tags": ["Language"], "level": 10, "minutes": "Wiktionary", "source": "", "added": 1700000000056, "status": "new", "feedback": null, "notes": ""}, {"id": "58", "type": "Rabbit hole", "title": "Etymonline", "url": "https://www.etymonline.com/", "summary": "The origins and development of English words.", "tags": ["Language", "History"], "level": 15, "minutes": "Etymonline", "source": "", "added": 1700000000057, "status": "new", "feedback": null, "notes": ""}, {"id": "59", "type": "Rabbit hole", "title": "Duolingo", "url": "https://www.duolingo.com/", "summary": "Gamified language learning.", "tags": ["Language", "Career"], "level": 15, "minutes": "Duolingo", "source": "", "added": 1700000000058, "status": "new", "feedback": null, "notes": ""}, {"id": "60", "type": "Rabbit hole", "title": "Purdue OWL", "url": "https://owl.purdue.edu/owl/purdue_owl.html", "summary": "Grammar, research, citations, and academic writing.", "tags": ["Writing", "Career"], "level": 20, "minutes": "Purdue University", "source": "", "added": 1700000000059, "status": "new", "feedback": null, "notes": ""}, {"id": "61", "type": "Rabbit hole", "title": "Poetry Foundation", "url": "https://www.poetryfoundation.org/poems", "summary": "A searchable archive of poems and poets.", "tags": ["Books", "Art", "Writing"], "level": 20, "minutes": "Poetry Foundation", "source": "", "added": 1700000000060, "status": "new", "feedback": null, "notes": ""}, {"id": "62", "type": "Rabbit hole", "title": "Project Gutenberg", "url": "https://www.gutenberg.org/", "summary": "Free public-domain ebooks.", "tags": ["Books", "History"], "level": 30, "minutes": "Project Gutenberg", "source": "", "added": 1700000000061, "status": "new", "feedback": null, "notes": ""}, {"id": "63", "type": "Rabbit hole", "title": "Standard Ebooks", "url": "https://standardebooks.org/", "summary": "Carefully formatted public-domain ebooks.", "tags": ["Books"], "level": 30, "minutes": "Standard Ebooks", "source": "", "added": 1700000000062, "status": "new", "feedback": null, "notes": ""}, {"id": "64", "type": "Rabbit hole", "title": "LibriVox", "url": "https://librivox.org/", "summary": "Free public-domain audiobooks.", "tags": ["Books"], "level": 30, "minutes": "LibriVox", "source": "", "added": 1700000000063, "status": "new", "feedback": null, "notes": ""}, {"id": "65", "type": "Rabbit hole", "title": "Google Arts and Culture", "url": "https://artsandculture.google.com/", "summary": "Museums, artworks, historic sites, and cultural stories.", "tags": ["Art", "History"], "level": 30, "minutes": "Google", "source": "", "added": 1700000000064, "status": "new", "feedback": null, "notes": ""}, {"id": "66", "type": "Rabbit hole", "title": "The Met Collection", "url": "https://www.metmuseum.org/art/collection", "summary": "Thousands of artworks across cultures and periods.", "tags": ["Art", "History"], "level": 30, "minutes": "The Met", "source": "", "added": 1700000000065, "status": "new", "feedback": null, "notes": ""}, {"id": "67", "type": "Rabbit hole", "title": "Rijksmuseum Collection", "url": "https://www.rijksmuseum.nl/en/collection", "summary": "Dutch art and history in high resolution.", "tags": ["Art", "History"], "level": 25, "minutes": "Rijksmuseum", "source": "", "added": 1700000000066, "status": "new", "feedback": null, "notes": ""}, {"id": "68", "type": "Rabbit hole", "title": "MoMA Learn", "url": "https://www.moma.org/learn/", "summary": "Modern and contemporary art, design, and artists.", "tags": ["Art", "Design"], "level": 25, "minutes": "MoMA", "source": "", "added": 1700000000067, "status": "new", "feedback": null, "notes": ""}, {"id": "69", "type": "Rabbit hole", "title": "Behance", "url": "https://www.behance.net/", "summary": "Design, illustration, photography, and creative work.", "tags": ["Art", "Design"], "level": 20, "minutes": "Adobe", "source": "", "added": 1700000000068, "status": "new", "feedback": null, "notes": ""}, {"id": "70", "type": "Rabbit hole", "title": "Classic FM Discover Music", "url": "https://www.classicfm.com/discover-music/", "summary": "Guides to composers, works, instruments, and music history.", "tags": ["Music", "Art"], "level": 20, "minutes": "Classic FM", "source": "", "added": 1700000000069, "status": "new", "feedback": null, "notes": ""}, {"id": "71", "type": "Rabbit hole", "title": "musictheory.net", "url": "https://www.musictheory.net/lessons", "summary": "Interactive music theory lessons.", "tags": ["Music"], "level": 20, "minutes": "musictheory.net", "source": "", "added": 1700000000070, "status": "new", "feedback": null, "notes": ""}, {"id": "72", "type": "Rabbit hole", "title": "National Geographic Maps", "url": "https://www.nationalgeographic.com/maps", "summary": "Maps and visual geography storytelling.", "tags": ["Geography", "Nature"], "level": 20, "minutes": "National Geographic", "source": "", "added": 1700000000071, "status": "new", "feedback": null, "notes": ""}, {"id": "73", "type": "Rabbit hole", "title": "USGS Data and Tools", "url": "https://www.usgs.gov/products/data-and-tools", "summary": "Geological, hydrological, and geographic data.", "tags": ["Geography", "Science"], "level": 25, "minutes": "USGS", "source": "", "added": 1700000000072, "status": "new", "feedback": null, "notes": ""}, {"id": "74", "type": "Rabbit hole", "title": "OpenStreetMap", "url": "https://www.openstreetmap.org/", "summary": "A collaborative world map.", "tags": ["Geography", "Technology"], "level": 15, "minutes": "OpenStreetMap", "source": "", "added": 1700000000073, "status": "new", "feedback": null, "notes": ""}, {"id": "75", "type": "Rabbit hole", "title": "Google Earth", "url": "https://earth.google.com/", "summary": "Explore terrain, cities, ecosystems, and imagery.", "tags": ["Geography", "Nature"], "level": 20, "minutes": "Google", "source": "", "added": 1700000000074, "status": "new", "feedback": null, "notes": ""}, {"id": "76", "type": "Video", "title": "Khan Academy Personal Finance", "url": "https://www.khanacademy.org/college-careers-more/personal-finance", "summary": "Budgeting, saving, investing, credit, and taxes.", "tags": ["Career", "Economics"], "level": 30, "minutes": "Khan Academy", "source": "", "added": 1700000000075, "status": "new", "feedback": null, "notes": ""}, {"id": "77", "type": "Rabbit hole", "title": "Investopedia", "url": "https://www.investopedia.com/", "summary": "Investing, markets, personal finance, and economics.", "tags": ["Career", "Economics"], "level": 20, "minutes": "Investopedia", "source": "", "added": 1700000000076, "status": "new", "feedback": null, "notes": ""}, {"id": "78", "type": "Rabbit hole", "title": "Coursera", "url": "https://www.coursera.org/courses?query=free", "summary": "University and industry courses; many can be audited.", "tags": ["Career", "Technology"], "level": 45, "minutes": "Coursera", "source": "", "added": 1700000000077, "status": "new", "feedback": null, "notes": ""}, {"id": "79", "type": "Rabbit hole", "title": "edX", "url": "https://www.edx.org/learn", "summary": "University-level courses across many subjects.", "tags": ["Career", "Technology"], "level": 45, "minutes": "edX", "source": "", "added": 1700000000078, "status": "new", "feedback": null, "notes": ""}, {"id": "80", "type": "Rabbit hole", "title": "FutureLearn", "url": "https://www.futurelearn.com/courses", "summary": "Short courses from universities and cultural institutions.", "tags": ["Career", "Health", "History"], "level": 35, "minutes": "FutureLearn", "source": "", "added": 1700000000079, "status": "new", "feedback": null, "notes": ""}, {"id": "81", "type": "Rabbit hole", "title": "Harvard Business Review Ideas", "url": "https://hbr.org/ideas", "summary": "Management, strategy, leadership, and workplace thinking.", "tags": ["Career", "Economics"], "level": 20, "minutes": "HBR", "source": "", "added": 1700000000080, "status": "new", "feedback": null, "notes": ""}, {"id": "82", "type": "Article", "title": "Astral Codex Ten", "url": "https://astralcodexten.substack.com/", "summary": "Long-form essays on rationality, society, technology, and unusual questions.", "tags": ["Philosophy", "Technology", "Psychology"], "level": 25, "minutes": "Substack", "source": "", "added": 1700000000081, "status": "new", "feedback": null, "notes": ""}, {"id": "83", "type": "Article", "title": "The Honest Broker", "url": "https://tedgioia.substack.com/", "summary": "Essays on music, culture, creativity, and attention.", "tags": ["Music", "Art", "Culture"], "level": 20, "minutes": "Substack", "source": "", "added": 1700000000082, "status": "new", "feedback": null, "notes": ""}, {"id": "84", "type": "Article", "title": "Slow Boring", "url": "https://www.slowboring.com/", "summary": "Policy analysis and political economy.", "tags": ["Politics", "Economics"], "level": 20, "minutes": "Substack", "source": "", "added": 1700000000083, "status": "new", "feedback": null, "notes": ""}, {"id": "85", "type": "Article", "title": "Noahpinion", "url": "https://www.noahpinion.blog/", "summary": "Economics, technology, immigration, and policy.", "tags": ["Economics", "Technology", "Politics"], "level": 20, "minutes": "Substack", "source": "", "added": 1700000000084, "status": "new", "feedback": null, "notes": ""}, {"id": "86", "type": "Rabbit hole", "title": "Astral Codex Ten RSS", "url": "https://astralcodexten.substack.com/feed", "summary": "RSS feed for Astral Codex Ten.", "tags": ["Philosophy", "Technology"], "level": 5, "minutes": "Substack", "source": "", "added": 1700000000085, "status": "new", "feedback": null, "notes": ""}, {"id": "87", "type": "Rabbit hole", "title": "The Honest Broker RSS", "url": "https://tedgioia.substack.com/feed", "summary": "RSS feed for The Honest Broker.", "tags": ["Music", "Art"], "level": 5, "minutes": "Substack", "source": "", "added": 1700000000086, "status": "new", "feedback": null, "notes": ""}, {"id": "88", "type": "Rabbit hole", "title": "Slow Boring RSS", "url": "https://www.slowboring.com/feed", "summary": "RSS feed for Slow Boring.", "tags": ["Politics", "Economics"], "level": 5, "minutes": "Substack", "source": "", "added": 1700000000087, "status": "new", "feedback": null, "notes": ""}, {"id": "89", "type": "Rabbit hole", "title": "Noahpinion RSS", "url": "https://www.noahpinion.blog/feed", "summary": "RSS feed for Noahpinion.", "tags": ["Economics", "Politics"], "level": 5, "minutes": "Substack", "source": "", "added": 1700000000088, "status": "new", "feedback": null, "notes": ""}], "feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
+var SOURCES=DATA.sources;
+var BUILTIN_FEEDS=DATA.feeds;
+var pool=[];var ideas=[];var customFeeds=[];var interests={};var savedItems=[];var hiddenIds=[];var seenIds=[];var lastAutoRefresh=0;var autoRefreshing=false;var MAX_PER_FEED=30;var ownProxy="";var filterSrc="";var filterQ="";var MAX_POOL=1200;var MAX_SEEN=4000;
+function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function safeImage(url){
+  if(!url)return "";
+  if(!/^https?:\/\//i.test(url))return "";
+  return url;
+}
+
+function load(){
+  try{
+    var d=JSON.parse(localStorage.getItem("curio.v9"));
+    if(d){
+      if(d.pool)pool=d.pool;
+      if(d.ideas)ideas=d.ideas;
+      if(d.customFeeds)customFeeds=d.customFeeds;
+      if(d.interests)interests=d.interests;
+      if(d.savedItems)savedItems=d.savedItems;
+if(d.hiddenIds)hiddenIds=d.hiddenIds;
+    }
+  }catch(e){
+    showStorageError("Could not read saved Curio data: "+e.message);
+  }
+}
+
+function persist(){
+  try{
+    localStorage.setItem("curio.v9",JSON.stringify({
+      pool:pool,
+      ideas:ideas,
+      customFeeds:customFeeds,
+      interests:interests,
+      savedItems:savedItems,
+hiddenIds:hiddenIds
+    }));
+  }catch(e){
+    showStorageError("Could not save Curio data: "+e.message);
+  }
+}
+
+function showStorageError(message){
+  var banner=document.getElementById("errorBanner");
+  if(banner){
+    banner.style.display="block";
+    banner.textContent=message;
+  }
+}
+function loadSeen(){
+  try{var d=JSON.parse(localStorage.getItem("curio.seen"));if(d&&d.length)seenIds=d}catch(e){showStorageError("Could not read seen list: "+e.message)}
+}
+function persistSeen(){
+  try{localStorage.setItem("curio.seen",JSON.stringify(seenIds))}catch(e){showStorageError("Could not save seen list: "+e.message)}
+}
+function trimPool(){
+  var over=pool.length-MAX_POOL;
+  if(over<=0)return;
+  var kept=[];
+  for(var i=0;i<pool.length;i++){
+    if(over>0&&pool[i].kind!=="idea"){over--;continue}
+    kept.push(pool[i]);
+  }
+  pool=kept;
+}
+function loadProxy(){
+  try{var v=localStorage.getItem("curio.proxy");if(v){ownProxy=v;var el=document.getElementById("proxyUrl");if(el)el.value=v}}catch(e){showStorageError("Could not read proxy setting: "+e.message)}
+}
+function saveProxy(){
+  var v=document.getElementById("proxyUrl").value.trim();
+  var st=document.getElementById("proxyStatus");
+  if(v&&!/^https:\/\/[^\s?#]+$/i.test(v)){st.textContent="Use a full https address with no spaces or ? parts, for example https://curio-proxy.name.workers.dev";return}
+  v=v.replace(/\/+$/,"");
+  ownProxy=v;
+  try{if(v)localStorage.setItem("curio.proxy",v);else localStorage.removeItem("curio.proxy")}catch(e){showStorageError("Could not save proxy setting: "+e.message)}
+  st.textContent=v?"Saved. Curio will try this proxy before the public ones.":"Cleared. Using public proxies.";
+}
+load();loadSeen();trimPool();loadProxy();
+function allFeeds(){return BUILTIN_FEEDS.concat(customFeeds)}
+function addToPool(item,deferPersist){
+  if(!item)return false;
+  var key=item.url||("idea:"+item.text);
+  if(hiddenIds.indexOf(key)!==-1)return false;
+  for(var i=0;i<pool.length;i++){
+    var existingKey=pool[i].url||("idea:"+pool[i].text);
+    if(existingKey===key)return false;
+  }
+  pool.push(item);
+  if(!deferPersist)persist();
+  return true;
+}
+function itemTags(c){var t=[];if(c.tags&&c.tags.length)t=t.concat(c.tags);if(c.source)t.push(c.source);return t}
+function boost(tags,delta){for(var i=0;i<tags.length;i++){var t=tags[i];interests[t]=(interests[t]||0)+delta;if(interests[t]<-5)interests[t]=-5;if(interests[t]>10)interests[t]=10}persist()}
+function seenLookup(){var m=Object.create(null);for(var q=0;q<seenIds.length;q++)m[seenIds[q]]=true;return m}
+function unseenCount(){
+  var m=seenLookup(),n=0;
+  for(var i=0;i<pool.length;i++){var k=itemKey(pool[i]);if(!m[k]&&skippedIds.indexOf(k)===-1)n++}
+  return n;
+}
+function weightedPick(allowSeen,excludeIndex){
+var seen=seenLookup();
+var weights=[],total=0;
+for(var i=0;i<pool.length;i++){
+  if(i===excludeIndex)continue;
+  var c=pool[i];
+  var k=itemKey(c);
+  if(skippedIds.indexOf(k)!==-1)continue;
+  if(!matchesFilter(c))continue;
+  if(!allowSeen&&seen[k])continue;
+  var tags=itemTags(c);
+  var s=1;
+  for(var j=0;j<tags.length;j++){s+=(interests[tags[j]]||0)}
+  if(s<0.1)s=0.1;
+  weights.push({index:i,score:s});
+  total+=s;
+}
+if(!weights.length)return -1;
+var r=Math.random()*total;
+for(var m=0;m<weights.length;m++){
+  r-=weights[m].score;
+  if(r<=0)return weights[m].index;
+}
+return weights[weights.length-1].index;
+}
+function matchesFilter(c){
+  if(filterSrc&&(c.source||"")!==filterSrc)return false;
+  if(filterQ){
+    var h=((c.title||"")+" "+(c.text||"")+" "+(c.summary||"")+" "+(c.source||"")+" "+(c.tags||[]).join(" ")).toLowerCase();
+    if(h.indexOf(filterQ)===-1)return false;
+  }
+  return true;
+}
+function anyMatch(){for(var i=0;i<pool.length;i++){if(matchesFilter(pool[i]))return true}return false}
+function refreshSourceOptions(){
+  var sel=document.getElementById("srcFilter");if(!sel)return;
+  var names=[],m=Object.create(null);
+  for(var i=0;i<pool.length;i++){var n=pool[i].source;if(n&&!m[n]){m[n]=true;names.push(n)}}
+  names.sort();
+  var html="<option value=''>All sources</option>";
+  for(var j=0;j<names.length;j++)html+="<option value='"+esc(names[j])+"'"+(names[j]===filterSrc?" selected":"")+">"+esc(names[j])+"</option>";
+  sel.innerHTML=html;
+}
+function setFilter(){
+  filterSrc=document.getElementById("srcFilter").value;
+  filterQ=document.getElementById("qFilter").value.trim().toLowerCase();
+  discover();
+}
+function pickIndex(excludeIndex){
+  window.curioRepeat=false;
+  var n=weightedPick(false,excludeIndex);
+  if(n===-1){n=weightedPick(true,excludeIndex);if(n!==-1)window.curioRepeat=true}
+  return n;
+}
+function markSeen(c){
+  var k=itemKey(c);
+  if(!k||seenIds.indexOf(k)!==-1)return;
+  seenIds.push(k);
+  if(seenIds.length>MAX_SEEN)seenIds.splice(0,seenIds.length-MAX_SEEN);
+  persistSeen();
+}
+function poolInfo(){
+  return "Unseen: "+unseenCount()+" of "+pool.length+"."+(window.curioRepeat?" You have seen everything here, so this is a repeat while more loads.":"");
+}
+function autoRefresh(needsMore){
+  if(autoRefreshing)return false;
+  if(Date.now()-lastAutoRefresh<300000)return false;
+  lastAutoRefresh=Date.now();
+  autoRefreshing=true;
+  if(needsMore)window.curioNeedsMore=true;
+  runLimited(allFeeds().length,2,function(idx){
+    return refreshFeedPromise(idx).then(function(a){return a},function(){return 0});
+  }).then(function(){
+    autoRefreshing=false;
+    renderFeeds();
+    if(window.curioNeedsMore){window.curioNeedsMore=false;discover()}
+  });
+  return true;
+}
+function showTab(id){
+var tabs=["discover","feeds","find","ideas","sources","add"];
+for(var i=0;i<tabs.length;i++){document.getElementById("tab-"+tabs[i]).style.display=(tabs[i]===id)?"block":"none";
+document.getElementById("nav-"+tabs[i]).classList.toggle("active",tabs[i]===id)}
+}
+function discover(preferredIndex){
+if(!pool.length){document.getElementById("status").textContent=autoRefresh(true)?"Your pool is empty, so I am fetching your feeds now…":"Your discovery pool is empty. Refresh feeds or add a link.";document.getElementById("card").innerHTML="";return}
+var i=(typeof preferredIndex==="number"&&preferredIndex>=0&&preferredIndex<pool.length)?preferredIndex:pickIndex();
+refreshSourceOptions();
+if(i===-1&&(filterSrc||filterQ)&&!anyMatch()){document.getElementById("status").textContent="Nothing in your pool matches this filter. Clear it or refresh feeds.";document.getElementById("card").innerHTML="";return}
+if(i===-1&&skippedIds.length){skippedIds=[];i=pickIndex()}
+if(i===-1){
+  document.getElementById("status").textContent="You have skipped every item in the pool. Refresh feeds or add a link.";
+  document.getElementById("card").innerHTML="";
+  return;
+}
+var c=pool[i];
+markSeen(c);
+if(unseenCount()<=5)autoRefresh(false);
+if(!window.curioActionMessage){
+  document.getElementById("status").textContent="One item from your pool. "+poolInfo();
+}else{
+  document.getElementById("status").textContent=window.curioActionMessage+" · "+poolInfo();
+  window.curioActionMessage="";
+}
+var tags=itemTags(c);var tagHtml="";
+for(var j=0;j<tags.length;j++)tagHtml+="<span class='pill'>"+esc(tags[j])+"</span>";
+var html="<div class='card'>";
+var safeImageUrl=safeImage(c.image);
+if(safeImageUrl){html+="<img src='"+esc(safeImageUrl)+"' alt='' style='width:100%;border-radius:14px;margin-bottom:12px' onerror='this.style.display=\"none\"'>"}
+if(c.kind==="idea"){html+="<div class='quote'>“"+esc(c.text)+"”</div><p class='muted'>— "+esc(c.author)+" · "+esc(c.source)+"</p>"+(c.explain?"<p>"+esc(c.explain)+"</p>":"")}
+else{html+="<div class='title'>"+esc(c.title)+"</div><p class='muted'>"+esc(c.summary)+"</p><p class='muted'>Source: "+esc(c.source)+"</p><p><a href='"+esc(c.url)+"' target='_blank'>Open original ↗</a></p>"}
+html+="<div>"+tagHtml+"</div>";
+html+="<button class='small' onclick='likeItem("+i+")'>♡ More like this</button><button class='small' onclick='saveItem("+i+")'>＋ Save</button><button class='small ghost' onclick='dislikeItem("+i+")'>－ Less like this</button><button class='small ghost' onclick='skipItem("+i+")'>Skip →</button><button class='small ghost' onclick='hideItem("+i+")'>Hide ✕</button>"+(c.kind!=="idea"?"<button class='small ghost' onclick='copyExplain("+i+")'>🧠 Copy explain prompt</button>":"")+"</div>";
+document.getElementById("card").innerHTML=html;
+}
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(t).then(function(){return true},function(){return fallbackCopy(t)})}
+  return Promise.resolve(fallbackCopy(t));
+}
+function fallbackCopy(t){
+  try{var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();var ok=document.execCommand("copy");document.body.removeChild(ta);return ok}catch(e){return false}
+}
+function copyExplain(i){
+  var c=pool[i];if(!c)return;
+  var p="Read this article and explain it at three levels: like I am 12, like an educated adult, and like an expert. Add one analogy and one common misconception. Use only what is in the article. If you cannot open the link or are unsure about something, say so instead of guessing.\n\nTitle: "+(c.title||"")+"\nSource: "+(c.source||"")+"\nLink: "+(c.url||"")+"\nSummary from the feed: "+(c.summary||"");
+  copyText(p).then(function(ok){
+    document.getElementById("status").textContent=ok?"Explain prompt copied. Paste it into Claude (or any assistant), then come back.":"Could not copy automatically. Your browser blocked clipboard access.";
+  });
+}
+function pickAnother(excludeIndex){
+  if(pool.length<=1){discover();return}
+  discover(pickIndex(excludeIndex));
+}
+
+function likeItem(i){
+  var c=pool[i];
+  boost(itemTags(c),1);
+  window.curioActionMessage="Noted: more like "+esc(c.title||"this idea")+". Interest updated.";
+  pickAnother(i);
+}
+
+function dislikeItem(i){
+  var c=pool[i];
+  boost(itemTags(c),-1);
+  window.curioActionMessage="Noted: less like "+esc(c.title||"this idea")+". Interest updated.";
+  pickAnother(i);
+}
+
+function saveItem(i){
+  var c=pool[i];
+  boost(itemTags(c),1);
+  var key=c.url||("idea:"+c.text);
+  var exists=false;
+  for(var j=0;j<savedItems.length;j++){
+    var savedKey=savedItems[j].url||("idea:"+savedItems[j].text);
+    if(savedKey===key)exists=true;
+  }
+  if(!exists){savedItems.push(c);persist()}
+  renderIdeas();
+  window.curioActionMessage="Saved: "+esc(c.title||"this idea")+". Saved items: "+savedItems.length+".";
+  pickAnother(i);
+}
+var skippedIds=[];
+
+function itemKey(c){
+  return c.url||("idea:"+c.text);
+}
+
+function skipItem(i){
+  var c=pool[i];
+  var key=itemKey(c);
+  if(skippedIds.indexOf(key)===-1)skippedIds.push(key);
+  persist();
+  pickAnother(i);
+}
+function hideItem(i){
+  var c=pool[i];
+  var key=itemKey(c);
+  if(hiddenIds.indexOf(key)===-1)hiddenIds.push(key);
+  pool.splice(i,1);
+  persist();
+  window.curioActionMessage="Hidden: "+esc(c.title||c.text||"this item")+". It will not return in Discover.";
+  discover();
+}
+function tryFetch(url){
+  var controller=new AbortController();
+  var timer=setTimeout(function(){controller.abort()},12000);
+  return fetch(url,{signal:controller.signal}).then(function(r){
+    clearTimeout(timer);
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.text();
+  }).catch(function(e){
+    clearTimeout(timer);
+    throw e;
+  });
+}
+function fetchText(feedUrl){
+var proxies=[
+{name:"allorigins",url:"https://api.allorigins.win/raw?url="+encodeURIComponent(feedUrl)},
+{name:"codetabs",url:"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(feedUrl)}
+];
+var errors=[];
+function check(t){
+  if(!t||!t.trim())throw new Error("empty response");
+  if(t.trim().charAt(0)==="<"&&t.indexOf("<html")!==-1&&t.indexOf("<item")===-1&&t.indexOf("<entry")===-1)throw new Error("got a webpage, not a feed");
+  return t;
+}
+function describe(e){var m=e&&e.message?e.message:"failed";return /abort/i.test(m)?"timed out":m}
+function raceProxies(){
+  return new Promise(function(resolve,reject){
+    var pending=proxies.length,settled=false;
+    proxies.forEach(function(px){
+      tryFetch(px.url).then(check).then(function(t){
+        if(!settled){settled=true;resolve({text:t,route:px.name})}
+      }).catch(function(e){
+        errors.push(px.name+": "+describe(e));
+        pending--;
+        if(pending===0&&!settled){settled=true;reject(new Error("All routes failed ("+errors.join("; ")+")"))}
+      });
+    });
+  });
+}
+return tryFetch(feedUrl).then(check).then(function(t){return {text:t,route:"direct"}}).catch(function(e){
+  errors.push("direct: "+describe(e));
+  if(!ownProxy)return raceProxies();
+  return tryFetch(ownProxy+"/?url="+encodeURIComponent(feedUrl)).then(check).then(function(t){return {text:t,route:"your proxy"}}).catch(function(e2){
+    errors.push("your proxy: "+describe(e2));
+    return raceProxies();
+  });
+});
+}
+function fetchViaRss2Json(feedUrl,feedName){
+  return tryFetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(feedUrl)).then(function(t){
+    var j=JSON.parse(t);
+    if(j.status!=="ok"||!j.items||!j.items.length)throw new Error("rss2json: "+(j.message||"no items"));
+    var out=[];
+    for(var i=0;i<j.items.length&&i<MAX_PER_FEED;i++){
+      var it=j.items[i];
+      if(!it.title||!it.link)continue;
+      var summary=new DOMParser().parseFromString(it.description||"","text/html").body.textContent||"";
+      var img=it.thumbnail||(it.enclosure&&it.enclosure.link&&/image/i.test(it.enclosure.type||"")?it.enclosure.link:"");
+      out.push({kind:"article",title:it.title,url:it.link,summary:summary.slice(0,180),source:feedName,image:img||"",tags:[]});
+    }
+    if(!out.length)throw new Error("rss2json: no usable items");
+    return {items:out,route:"rss2json"};
+  });
+}
+function extractImage(node,raw){
+var img=node.getElementsByTagName("media:content")[0];if(img&&img.getAttribute("url"))return img.getAttribute("url");
+var enc=node.getElementsByTagName("enclosure")[0];if(enc&&enc.getAttribute("url")&&(enc.getAttribute("type")||"").indexOf("image")!==-1)return enc.getAttribute("url");
+var m=raw.match(/<img[^>]+src=["']([^"']+)["']/i);if(m)return m[1];
+return "";
+}
+function parseFeed(xml,feedName){
+var doc=new DOMParser().parseFromString(xml,"application/xml");
+if(doc.querySelector("parsererror"))throw new Error("Invalid feed format");
+var nodes=doc.querySelectorAll("item, entry");
+if(!nodes.length)throw new Error("No entries found");
+var out=[];
+for(var i=0;i<nodes.length&&i<MAX_PER_FEED;i++){
+var n=nodes[i];
+function get(tag){var el=n.getElementsByTagName(tag)[0];return el?el.textContent.trim():""}
+var title=get("title");var link=get("link");
+if(!link){var alt=n.querySelector("link[href]");link=alt?alt.getAttribute("href"):""}
+if(!title||!link)continue;
+var raw=get("description")||get("summary")||get("content");
+var summary=new DOMParser().parseFromString(raw,"text/html").body.textContent||"";
+out.push({kind:"article",title:title,url:link,summary:summary.slice(0,180),source:feedName,image:extractImage(n,raw),tags:[]});
+}
+return out;
+}
+function renderFeeds(){
+var fs=allFeeds();var html="";
+for(var i=0;i<fs.length;i++){html+="<div class='card'><div class='title'>"+esc(fs[i].name)+"</div><p class='muted'>"+esc(fs[i].url)+"</p><button class='small' onclick='refreshFeed("+i+")'>🔄 Refresh this feed</button>"+(i>=BUILTIN_FEEDS.length?"<button class='small ghost' onclick='removeFeed("+i+")'>Remove</button>":"")+"</div>"}
+document.getElementById("feedList").innerHTML=html;
+}
+function refreshFeedPromise(i){
+  var f=allFeeds()[i];
+  return fetchText(f.url).then(function(result){
+    return {items:parseFeed(result.text,f.name),route:result.route};
+  }).catch(function(firstErr){
+    return fetchViaRss2Json(f.url,f.name).catch(function(e2){
+      throw new Error(firstErr.message+"; "+e2.message);
+    });
+  }).then(function(result){
+    var items=result.items;
+    var added=0;
+    for(var j=0;j<items.length;j++){
+      if(addToPool(items[j],true))added++;
+    }
+    if(added)persist();
+    document.getElementById("feedStatus").textContent=esc(f.name)+": "+added+" new item"+(added===1?"":"s")+" added via "+esc(result.route)+".";
+    renderFeeds();
+    return added;
+  }).catch(function(e){
+    document.getElementById("feedStatus").textContent="Could not load "+esc(f.name)+": "+esc(e.message);
+    throw e;
+  });
+}
+
+function refreshFeed(i){
+  refreshFeedPromise(i).catch(function(){});
+}
+function runLimited(n,limit,fn){
+  return new Promise(function(resolve){
+    var out=new Array(n),next=0,active=0,done=0;
+    if(!n){resolve(out);return}
+    function run(idx){
+      active++;
+      fn(idx).then(function(r){out[idx]=r;active--;done++;
+        document.getElementById("feedStatus").textContent="Refreshing… "+done+" of "+n+" feeds done.";
+        if(done===n)resolve(out);else launch();
+      });
+    }
+    function launch(){while(active<limit&&next<n){run(next++)}}
+    launch();
+  });
+}
+function refreshAll(){
+  var feeds=allFeeds();
+  document.getElementById("feedStatus").textContent="Refreshing 0 of "+feeds.length+" feeds…";
+
+  var results=runLimited(feeds.length,2,function(index){
+    return refreshFeedPromise(index).then(function(added){
+      return {ok:true,added:added};
+    }).catch(function(){
+      return {ok:false,added:0};
+    });
+  });
+
+  results.then(function(outcomes){
+    var added=0,failed=0;
+    for(var i=0;i<outcomes.length;i++){
+      added+=outcomes[i].added;
+      if(!outcomes[i].ok)failed++;
+    }
+    var message="Finished: "+added+" new item"+(added===1?"":"s")+" added";
+    if(failed)message+=", "+failed+" feed"+(failed===1?"":"s")+" could not load";
+    document.getElementById("feedStatus").textContent=message+". Discover pool: "+pool.length+" items.";
+    renderFeeds();
+  });
+}
+function addFeed(){
+var name=document.getElementById("feedName").value.trim(),url=document.getElementById("feedUrl").value.trim();
+if(!name||!url){document.getElementById("feedStatus").textContent="Enter a name and an RSS/Atom URL.";return}
+if(!/^https?:\/\//i.test(url)){document.getElementById("feedStatus").textContent="URL must start with http:// or https://";return}
+for(var i=0;i<allFeeds().length;i++){if(allFeeds()[i].url===url){document.getElementById("feedStatus").textContent="This feed is already added.";return}}
+customFeeds.push({name:name,url:url});persist();renderFeeds();renderSuggested();
+document.getElementById("feedStatus").textContent="Added "+esc(name)+". Tap “Refresh this feed” to load articles into Discover.";
+["feedName","feedUrl"].forEach(function(id){document.getElementById(id).value=""});
+}
+function removeFeed(i){
+var f=allFeeds()[i];customFeeds=customFeeds.filter(function(x){return x.url!==f.url});persist();renderFeeds();renderSuggested();
+document.getElementById("feedStatus").textContent="Removed "+esc(f.name)+".";
+}
+var SUGGESTED=[
+{name:"BBC News",url:"https://feeds.bbci.co.uk/news/rss.xml"},
+{name:"The Guardian",url:"https://www.theguardian.com/world/rss"},
+{name:"Ars Technica",url:"https://feeds.arstechnica.com/arstechnica/index"},
+{name:"Hacker News",url:"https://hnrss.org/frontpage"},
+{name:"Longreads",url:"https://longreads.com/feed/"},
+{name:"The Marginalian",url:"https://www.themarginalian.org/feed/"},
+{name:"Farnam Street",url:"https://fs.blog/feed/"}
+];
+function renderSuggested(){
+var html="";
+for(var i=0;i<SUGGESTED.length;i++){var s=SUGGESTED[i];var exists=false;
+for(var j=0;j<allFeeds().length;j++){if(allFeeds()[j].url===s.url)exists=true}
+html+="<div class='card'><div class='title'>"+esc(s.name)+"</div><p class='muted'>"+esc(s.url)+"</p>"+(exists?"<p class='muted'>Already added.</p>":"<button class='small' onclick='addSuggested("+i+")'>＋ Add this feed</button>")+"</div>"}
+document.getElementById("suggestedFeeds").innerHTML=html;
+}
+function addSuggested(i){
+var s=SUGGESTED[i];customFeeds.push({name:s.name,url:s.url});persist();renderFeeds();renderSuggested();
+document.getElementById("feedStatus").textContent="Added "+esc(s.name)+". Tap “Refresh this feed” to load articles into Discover.";
+}
+var findResults=[];
+function renderFindResults(){
+var html="";
+for(var i=0;i<findResults.length;i++){html+="<div class='card'><div class='title'>"+esc(findResults[i].title)+"</div><p class='muted'>"+esc(findResults[i].summary)+"</p><p><a href='"+esc(findResults[i].url)+"' target='_blank'>Open ↗</a></p></div>"}
+document.getElementById("findResults").innerHTML=html||"<p class='muted'>No results yet.</p>";
+}
+function searchBooks(){
+var q=document.getElementById("findQuery").value.trim();
+if(!q){document.getElementById("findStatus").textContent="Enter a search term.";return}
+document.getElementById("findStatus").textContent="Searching Open Library…";
+fetchText("https://openlibrary.org/search.json?q="+encodeURIComponent(q)+"&limit=5",false).then(function(result){
+var d=JSON.parse(result.text);
+findResults=(d.docs||[]).map(function(b){return{title:b.title,url:"https://openlibrary.org"+b.key,summary:(b.author_name||[]).join(", ")||"Open Library",source:"Open Library"}});
+renderFindResults();document.getElementById("findStatus").textContent="Open Library: "+findResults.length+" results.";
+}).catch(function(e){document.getElementById("findStatus").textContent="Open Library search unavailable: "+esc(e.message)});
+}
+function searchArchive(){
+var q=document.getElementById("findQuery").value.trim();
+if(!q){document.getElementById("findStatus").textContent="Enter a search term.";return}
+document.getElementById("findStatus").textContent="Searching Internet Archive…";
+fetchText("https://archive.org/advancedsearch.php?q="+encodeURIComponent(q)+"&fl[]=identifier&fl[]=title&rows=5&output=json",true).then(function(result){
+var d=JSON.parse(result.text);
+findResults=((d.response||{}).docs||[]).map(function(b){return{title:b.title||b.identifier,url:"https://archive.org/details/"+encodeURIComponent(b.identifier),summary:"Check rights and availability on the item page.",source:"Internet Archive"}});
+renderFindResults();document.getElementById("findStatus").textContent="Internet Archive: "+findResults.length+" results.";
+}).catch(function(e){document.getElementById("findStatus").textContent="Internet Archive search unavailable: "+esc(e.message)});
+}
+function saveIdea(){
+var text=document.getElementById("ideaText").value.trim();
+if(!text){document.getElementById("ideaStatus").textContent="Add a quote or idea first.";return}
+var idea={kind:"idea",text:text,source:document.getElementById("ideaSource").value.trim(),author:document.getElementById("ideaAuthor").value.trim(),explain:document.getElementById("ideaExplain").value.trim(),tags:document.getElementById("ideaTags").value.trim().split(",").map(function(x){return x.trim()}).filter(Boolean),url:document.getElementById("ideaUrl").value.trim(),image:document.getElementById("ideaImage").value.trim()};
+ideas.push(idea);addToPool(idea);persist();
+document.getElementById("ideaStatus").textContent="Idea saved and added to Discover. Total ideas: "+ideas.length+".";
+["ideaText","ideaSource","ideaAuthor","ideaExplain","ideaTags","ideaUrl","ideaImage"].forEach(function(id){document.getElementById(id).value=""});
+renderIdeas();
+}
+function normalizeTags(value){
+  if(Array.isArray(value))return value;
+  if(typeof value==="string")return value.split(",").map(function(x){return x.trim()}).filter(Boolean);
+  return [];
+}
+
+function renderIdeas(){
+var html="";
+for(var i=0;i<ideas.length;i++){var x=ideas[i];var ideaTags=normalizeTags(x.tags);var ideaImageUrl=safeImage(x.image);
+html+="<div class='card'>"+(ideaImageUrl?"<img src='"+esc(ideaImageUrl)+"' alt='' style='width:100%;border-radius:14px;margin-bottom:12px' onerror='this.style.display=\"none\"'>":"")+"<div class='quote'>“"+esc(x.text)+"”</div><p class='muted'>— "+esc(x.author)+" · "+esc(x.source)+"</p>"+(x.explain?"<p>"+esc(x.explain)+"</p>":"")+(ideaTags.length?"<p class='muted'>Tags: "+esc(ideaTags.join(", "))+"</p>":"")+(x.url?"<p><a href='"+esc(x.url)+"' target='_blank'>Source ↗</a></p>":"")+"</div>"}document.getElementById("ideaList").innerHTML=html||"<p class='muted'>No ideas yet.</p>";
+var sh="";
+for(var k=0;k<savedItems.length;k++){var s=savedItems[k];sh+="<div class='card'><div class='title'>"+esc(s.title||"Saved idea")+"</div><p class='muted'>"+esc(s.summary||"")+"</p><p><a href='"+esc(s.url)+"' target='_blank'>Open ↗</a></p></div>"}
+document.getElementById("savedList").innerHTML=sh||"<p class='muted'>No saved articles yet.</p>";
+}
+function addManual(){
+var title=document.getElementById("manualTitle").value.trim(),link=document.getElementById("manualUrl").value.trim();
+if(!title||!link){document.getElementById("manualStatus").textContent="Enter a title and a valid https:// URL.";return}
+var item={kind:"article",title:title,url:link,summary:document.getElementById("manualSummary").value.trim(),source:new URL(link).hostname.replace("www.",""),image:document.getElementById("manualImage").value.trim(),tags:document.getElementById("manualTags").value.trim().split(",").map(function(x){return x.trim()}).filter(Boolean)};
+if(addToPool(item)){document.getElementById("manualStatus").textContent="Added to Discover. Pool size: "+pool.length+"."}
+else{document.getElementById("manualStatus").textContent="Already in your pool."}
+["manualTitle","manualUrl","manualSummary","manualImage","manualTags"].forEach(function(id){document.getElementById(id).value=""});
+}
+function renderSources(){
+var q=document.getElementById("sourceSearch").value.toLowerCase();
+var list=SOURCES.filter(function(s){return [s.title,s.summary,(s.tags||[]).join(" ")].join(" ").toLowerCase().indexOf(q)!==-1});
+var html="";
+for(var i=0;i<list.length;i++){var s=list[i];html+="<div class='card'><div class='title'>"+esc(s.title)+"</div><p class='muted'>"+esc(s.summary)+"</p><p><a href='"+esc(s.url)+"' target='_blank'>Open ↗</a></p></div>"}
+document.getElementById("sourceList").innerHTML=html||"<p class='muted'>No matching sources.</p>";
+}
+function exportData(){
+var blob=new Blob([JSON.stringify({pool:pool,ideas:ideas,customFeeds:customFeeds,interests:interests,savedItems:savedItems,hiddenIds:hiddenIds,seenIds:seenIds},null,2)],{type:"application/json"});
+var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="curio-backup.json";a.click();
+}
+function itemKey(item){
+  if(!item)return "";
+  return item.url||("idea:"+(item.text||item.title||""));
+}
+
+function mergeUnique(target, incoming){
+  var added=0;
+  var seen={};
+  for(var i=0;i<target.length;i++)seen[itemKey(target[i])]=true;
+  for(var j=0;j<incoming.length;j++){
+    var key=itemKey(incoming[j]);
+    if(key&&!seen[key]){
+      target.push(incoming[j]);
+      seen[key]=true;
+      added++;
+    }
+  }
+  return added;
+}
+
+function mergeStrings(target,incoming){
+  var added=0;
+  for(var i=0;i<incoming.length;i++){if(typeof incoming[i]==="string"&&target.indexOf(incoming[i])===-1){target.push(incoming[i]);added++}}
+  return added;
+}
+function dropHiddenFromPool(){
+  var before=pool.length;
+  pool=pool.filter(function(c){return hiddenIds.indexOf(itemKey(c))===-1});
+  return before-pool.length;
+}
+function mergeBackup(d){
+  var poolAdded=mergeUnique(pool,d.pool||[]);
+  var ideasAdded=mergeUnique(ideas,d.ideas||[]);
+  var feedsAdded=mergeUnique(customFeeds,d.customFeeds||[]);
+  var savedAdded=mergeUnique(savedItems,d.savedItems||[]);
+  mergeStrings(hiddenIds,d.hiddenIds||[]);
+  mergeStrings(seenIds,d.seenIds||[]);
+  var removed=dropHiddenFromPool();
+  persistSeen();
+
+  var importedInterests=d.interests||{};
+  for(var tag in importedInterests){
+    if(!(tag in interests))interests[tag]=importedInterests[tag];
+  }
+
+  persist();
+  renderIdeas();
+  renderFeeds();
+  renderSuggested();
+  if(removed)discover();
+
+  document.getElementById("ideaStatus").textContent=
+    "Merged backup. Added — pool: "+poolAdded+", ideas: "+ideasAdded+
+    ", custom feeds: "+feedsAdded+", saved: "+savedAdded+
+    ". Current totals — pool: "+pool.length+", ideas: "+ideas.length+
+    ", saved: "+savedItems.length+".";
+}
+
+function replaceBackup(d){
+  pool=d.pool||[];
+  ideas=d.ideas||[];
+  customFeeds=d.customFeeds||[];
+  interests=d.interests||{};
+  savedItems=d.savedItems||[];
+  hiddenIds=d.hiddenIds||[];
+  seenIds=d.seenIds||[];
+  dropHiddenFromPool();
+  persistSeen();
+  persist();
+  renderIdeas();
+  renderFeeds();
+  renderSuggested();
+  discover();
+
+  document.getElementById("ideaStatus").textContent=
+    "Backup replaced current data. Pool: "+pool.length+", ideas: "+ideas.length+
+    ", custom feeds: "+customFeeds.length+", saved: "+savedItems.length+".";
+}
+
+function importData(event){
+  var file=event.target.files[0];
+  if(!file)return;
+  var reader=new FileReader();
+
+  reader.onload=function(){
+    var d;
+    try{
+      d=JSON.parse(reader.result);
+      if(!d||typeof d!=="object")throw new Error("Not a Curio backup");
+    }catch(e){
+      document.getElementById("ideaStatus").textContent="Invalid backup file: "+esc(e.message);
+      return;
+    }
+
+    var merge=confirm(
+      "Choose OK to MERGE this backup with your current data.\n\n"+
+      "Choose Cancel to REPLACE current data with this backup.\n\n"+
+      "Backup contents:\n"+
+      "Pool: "+((d.pool||[]).length)+"\n"+
+      "Ideas: "+((d.ideas||[]).length)+"\n"+
+      "Custom feeds: "+((d.customFeeds||[]).length)+"\n"+
+      "Saved items: "+((d.savedItems||[]).length)+"\n"+
+      "Hidden items: "+((d.hiddenIds||[]).length)
+    );
+
+    if(merge)mergeBackup(d);
+    else{
+      var sure=confirm("Replace will overwrite your current Curio data with this backup. Continue?");
+      if(sure)replaceBackup(d);
+      else document.getElementById("ideaStatus").textContent="Import cancelled. Current data unchanged.";
+    }
+  };
+
+  reader.readAsText(file);
+}window.addEventListener("error",function(event){var banner=document.getElementById("errorBanner");if(banner){banner.style.display="block";banner.textContent="Script error: "+(event.message||"Unknown error")+" (line "+(event.lineno||"?")+")"}});
+renderFeeds();renderSuggested();renderIdeas();renderSources();showTab("discover");
+
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register("sw.js").catch(function(e){console.log("Service worker not registered",e)})}
+</script></body></html>
