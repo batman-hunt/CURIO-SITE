@@ -103,17 +103,29 @@ var STARTER_FEEDS=[
 {name:"Stanford Encyclopedia of Philosophy (new and revised)",url:"https://plato.stanford.edu/rss/sep.xml"},
 {name:"Pew Research Center: Publications",url:"https://www.pewresearch.org/publications/feed/"}
 ];
+var STARTER_FEEDS_2=[
+{name:"Psyche (psychology, philosophy, how to live)",url:"https://psyche.co/feed.atom"},
+{name:"Futility Closet (short curiosities)",url:"https://feeds.feedburner.com/FutilityCloset"},
+{name:"Experimental History (psychology, Adam Mastroianni)",url:"https://experimentalhistory.substack.com/feed"},
+{name:"Unpublishable Papers (neuroscience and philosophy of mind)",url:"https://unpublishablepapers.substack.com/feed"},
+{name:"Knowable Magazine (science explained)",url:"https://knowablemagazine.org/rss"},
+{name:"Existential Comics (philosophy)",url:"https://existentialcomics.com/rss.xml"}
+];
 function applyStarterFeeds(){
+  var packs=[{flag:"curio.starter27",feeds:STARTER_FEEDS},{flag:"curio.starter30",feeds:STARTER_FEEDS_2}];
+  var added=[];
   try{
-    if(localStorage.getItem("curio.starter27"))return;
-    var added=[],all=allFeeds();
-    for(var i=0;i<STARTER_FEEDS.length;i++){
-      var f=STARTER_FEEDS[i],exists=false;
-      for(var j=0;j<all.length;j++){if(all[j].url===f.url)exists=true}
-      if(!exists){customFeeds.push({name:f.name,url:f.url});added.push(f.name)}
+    for(var p=0;p<packs.length;p++){
+      if(localStorage.getItem(packs[p].flag))continue;
+      var all=allFeeds();
+      for(var i=0;i<packs[p].feeds.length;i++){
+        var f=packs[p].feeds[i],exists=false;
+        for(var j=0;j<all.length;j++){if(all[j].url===f.url)exists=true}
+        if(!exists){customFeeds.push({name:f.name,url:f.url});added.push(f.name)}
+      }
+      localStorage.setItem(packs[p].flag,"1");
     }
     if(added.length)persist();
-    localStorage.setItem("curio.starter27","1");
     window.curioStarterMsg=added.length?"Added "+added.length+" new feeds. Tap Refresh all feeds to load their articles.":"";
   }catch(e){showStorageError("Could not add starter feeds: "+e.message)}
 }
