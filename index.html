@@ -34,7 +34,7 @@ nav button.active{color:#a5e8d2;background:#1b2230}
 "use strict";
 var DATA={"feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
 var BUILTIN_FEEDS=DATA.feeds;
-var pool=[];var ideas=[];var customFeeds=[];var interests={};var savedItems=[];var hiddenIds=[];var seenIds=[];var lastAutoRefresh=0;var autoRefreshing=false;var MAX_PER_FEED=30;var ownProxy="";var filterSrc="";var filterQ="";var MAX_POOL=1200;var MAX_SEEN=4000;
+var pool=[];var ideas=[];var customFeeds=[];var interests={};var savedItems=[];var hiddenIds=[];var seenIds=[];var lastAutoRefresh=0;var autoRefreshing=false;var MAX_PER_FEED=30;var ownProxy="";var filterSrc="";var filterQ="";var MAX_POOL=2500;var MAX_SEEN=4000;
 function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function safeImage(url){
   if(!url)return "";
@@ -89,11 +89,11 @@ function persistSeen(){
 function trimPool(){
   var over=pool.length-MAX_POOL;
   if(over<=0)return;
+  var seen=seenLookup(),drop=Object.create(null),i;
+  for(i=0;i<pool.length&&over>0;i++){if(pool[i].kind!=="idea"&&seen[itemKey(pool[i])]){drop[i]=true;over--}}
+  for(i=0;i<pool.length&&over>0;i++){if(pool[i].kind!=="idea"&&!drop[i]){drop[i]=true;over--}}
   var kept=[];
-  for(var i=0;i<pool.length;i++){
-    if(over>0&&pool[i].kind!=="idea"){over--;continue}
-    kept.push(pool[i]);
-  }
+  for(i=0;i<pool.length;i++){if(!drop[i])kept.push(pool[i])}
   pool=kept;
 }
 var STARTER_FEEDS=[
@@ -194,6 +194,93 @@ function saveTakeaway(i){
   renderIdeas();
   st.textContent="Takeaway saved to Ideas. It will come back later as a reminder. Total ideas: "+ideas.length+".";
 }
+var archiveState={};var olderBusy=false;
+function loadArchiveState(){
+  try{var d=JSON.parse(localStorage.getItem("curio.archive"));if(d&&typeof d==="object")archiveState=d}catch(e){showStorageError("Could not read older-posts progress: "+e.message)}
+}
+function saveArchiveState(){
+  try{localStorage.setItem("curio.archive",JSON.stringify(archiveState))}catch(e){showStorageError("Could not save older-posts progress: "+e.message)}
+}
+function substackToItems(arr,feedName,origin){
+  var out=[];
+  for(var i=0;i<arr.length;i++){
+    var p=arr[i];
+    if(!p||!p.title)continue;
+    if(p.audience==="only_paid")continue;
+    if(p.type&&p.type!=="newsletter")continue;
+    var url=p.canonical_url||(p.slug?origin+"/p/"+p.slug:"");
+    if(!/^https?:\/\//i.test(url))continue;
+    out.push({kind:"article",title:p.title,url:url,summary:String(p.subtitle||p.description||p.truncated_body_text||"").slice(0,180),source:feedName,image:/^https?:\/\//i.test(p.cover_image||"")?p.cover_image:"",tags:[]});
+  }
+  return out;
+}
+function olderSubstackPage(f,st){
+  var origin=new URL(f.url).origin,offset=st.next||0,limit=20;
+  return fetchText(origin+"/api/v1/archive?sort=new&search=&offset="+offset+"&limit="+limit,true).then(function(r){
+    var arr;
+    try{arr=JSON.parse(r.text)}catch(e){throw new Error("not a Substack")}
+    if(!Array.isArray(arr))throw new Error("not a Substack");
+    st.mode="substack";
+    if(!arr.length){st.done=true;return 0}
+    var items=substackToItems(arr,f.name,origin),added=0;
+    for(var k=0;k<items.length;k++){if(addToPool(items[k],true))added++}
+    st.next=offset+arr.length;st.loaded=(st.loaded||0)+arr.length;
+    if(arr.length<limit)st.done=true;
+    return added;
+  });
+}
+function olderWpPage(f,st){
+  var page=st.next||2;
+  var u=f.url+(f.url.indexOf("?")===-1?"?":"&")+"paged="+page;
+  return fetchText(u).then(function(r){
+    var items=parseFeed(r.text,f.name),added=0;
+    for(var k=0;k<items.length;k++){if(addToPool(items[k],true))added++}
+    if(st.mode!=="wp"&&added===0)throw new Error("this site does not offer older posts through its feed");
+    st.mode="wp";st.next=page+1;st.loaded=(st.loaded||0)+items.length;
+    return added;
+  },function(e){
+    if(st.mode==="wp"&&/404/.test(e.message)){st.done=true;return 0}
+    throw e;
+  }).catch(function(e){
+    if(st.mode==="wp"&&/No entries found/.test(e.message)){st.done=true;return 0}
+    throw e;
+  });
+}
+function olderPage(f,st){
+  if(st.mode==="substack")return olderSubstackPage(f,st);
+  if(st.mode==="wp")return olderWpPage(f,st);
+  var u;try{u=new URL(f.url)}catch(e){return Promise.reject(new Error("bad feed address"))}
+  var looksSubstack=/\.substack\.com$/i.test(u.hostname)||/\/feed\/?$/i.test(u.pathname);
+  var first=looksSubstack?olderSubstackPage(f,st):Promise.reject(new Error("skip"));
+  return first.catch(function(){return olderWpPage(f,st)});
+}
+function loadOlder(i){
+  var f=allFeeds()[i];
+  var status=document.getElementById("feedStatus");
+  if(!f||olderBusy)return Promise.resolve(0);
+  var st=archiveState[f.url]||(archiveState[f.url]={mode:"",next:0,loaded:0,done:false});
+  if(st.done){status.textContent="All older posts from "+f.name+" are already loaded.";return Promise.resolve(0)}
+  olderBusy=true;
+  status.textContent="Looking for older posts from "+f.name+"…";
+  var total=0,pages=0;
+  function step(){
+    return olderPage(f,st).then(function(added){
+      total+=added;pages++;
+      if(!st.done&&total<15&&pages<4)return step();
+    });
+  }
+  return step().then(function(){
+    if(total)persist();
+    saveArchiveState();renderFeeds();
+    status.textContent=f.name+": "+total+" older post"+(total===1?"":"s")+" added to your pool"+(st.done?" (that is all there is).":".");
+    return total;
+  }).catch(function(e){
+    if(total)persist();
+    saveArchiveState();renderFeeds();
+    status.textContent="Could not load older posts from "+f.name+": "+e.message;
+    return 0;
+  }).then(function(n){olderBusy=false;return n});
+}
 function loadProxy(){
   try{var v=localStorage.getItem("curio.proxy");if(v){ownProxy=v;var el=document.getElementById("proxyUrl");if(el)el.value=v}}catch(e){showStorageError("Could not read proxy setting: "+e.message)}
 }
@@ -206,7 +293,7 @@ function saveProxy(){
   try{if(v)localStorage.setItem("curio.proxy",v);else localStorage.removeItem("curio.proxy")}catch(e){showStorageError("Could not save proxy setting: "+e.message)}
   st.textContent=v?"Saved. Curio will try this proxy before the public ones.":"Cleared. Using public proxies.";
 }
-load();loadSeen();trimPool();loadProxy();applyStarterFeeds();loadRevisit();
+load();loadSeen();trimPool();loadProxy();applyStarterFeeds();loadRevisit();loadArchiveState();
 function allFeeds(){return BUILTIN_FEEDS.concat(customFeeds)}
 function addToPool(item,deferPersist){
   if(!item)return false;
@@ -503,9 +590,14 @@ out.push({kind:"article",title:title,url:link,summary:summary.slice(0,180),sourc
 }
 return out;
 }
+function olderLabel(url){
+  var st=archiveState[url];
+  if(!st)return "";
+  return st.done?" ✓":(st.loaded?" ("+st.loaded+" so far)":"");
+}
 function renderFeeds(){
 var fs=allFeeds();var html="";
-for(var i=0;i<fs.length;i++){html+="<div class='card'><div class='title'>"+esc(fs[i].name)+"</div><p class='muted'>"+esc(fs[i].url)+"</p><button class='small' onclick='refreshFeed("+i+")'>🔄 Refresh this feed</button>"+(i>=BUILTIN_FEEDS.length?"<button class='small ghost' onclick='removeFeed("+i+")'>Remove</button>":"")+"</div>"}
+for(var i=0;i<fs.length;i++){html+="<div class='card'><div class='title'>"+esc(fs[i].name)+"</div><p class='muted'>"+esc(fs[i].url)+"</p><button class='small' onclick='refreshFeed("+i+")'>🔄 Refresh this feed</button><button class='small ghost' onclick='loadOlder("+i+")'>⏪ Load older posts"+olderLabel(fs[i].url)+"</button>"+(i>=BUILTIN_FEEDS.length?"<button class='small ghost' onclick='removeFeed("+i+")'>Remove</button>":"")+"</div>"}
 document.getElementById("feedList").innerHTML=html;
 }
 function refreshFeedPromise(i){
