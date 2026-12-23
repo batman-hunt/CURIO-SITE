@@ -19,7 +19,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#0d1117;border-top:1px sol
 nav button{display:block;width:auto;padding:8px 10px;margin:0;background:transparent;color:#acb8cb;font:600 12px system-ui;border:0;border-radius:10px}
 nav button.active{color:#a5e8d2;background:#1b2230}
 </style></head><body><div id="errorBanner" style="display:none;background:#f87171;color:#1a1a1a;padding:10px 14px;font-size:13px"></div>
-<div id="tab-discover"><div class="eyebrow">Discover</div><h1>Where will your<br>curiosity take you?</h1><div id="backupNudge"></div><div style="display:flex;gap:8px;margin-bottom:6px"><select id="srcFilter" onchange="setFilter()" style="flex:1;min-width:0;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:10px;font:inherit"><option value="">All sources</option></select><input id="qFilter" placeholder="Search, then Enter" onchange="setFilter()" style="flex:1;min-width:0;margin:0"></div><div id="status">Your discovery pool is empty. Refresh feeds or add a link.</div><div id="card"></div><button onclick="discover()">✦ Surprise me with something new</button></div>
+<div id="tab-discover"><div class="eyebrow">Discover</div><h1>Where will your<br>curiosity take you?</h1><div id="backupNudge"></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px"><select id="srcFilter" onchange="setFilter()" style="flex:1 1 140px;min-width:0;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:10px;font:inherit"><option value="">All sources</option></select><select id="timeFilter" onchange="setFilter()" style="flex:1 1 120px;min-width:0;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:10px;font:inherit"><option value="0">Any length</option><option value="2">Up to 2 min</option><option value="5">Up to 5 min</option><option value="10">Up to 10 min</option><option value="20">Up to 20 min</option></select><input id="qFilter" placeholder="Search, then Enter" onchange="setFilter()" style="flex:2 1 160px;min-width:0;margin:0"></div><div style="margin-bottom:6px"><button class="small ghost" onclick="toggleRecent()">🕘 Recently shown</button></div><div id="recentPanel"></div><div id="status">Your discovery pool is empty. Refresh feeds or add a link.</div><div id="card"></div><button onclick="discover()">✦ Surprise me with something new</button></div>
 <div id="tab-feeds" style="display:none"><div class="eyebrow">Feeds</div><div id="feedStatus">Tap “Refresh feeds” to add recent articles to Discover.</div><button onclick="refreshAll()">↻ Refresh all feeds</button><div id="feedList"></div><div style="margin-top:20px" class="eyebrow">Add your own feed</div><label>Feed name<input id="feedName" placeholder="e.g. My favorite blog"></label><label>RSS / Atom URL<input id="feedUrl" type="url" placeholder="https://example.com/feed"></label><button onclick="addFeed()">＋ Add this feed</button><div style="margin-top:20px" class="eyebrow">Your own proxy (optional)</div><div class="muted" style="font-size:13px">Paste the address of your own Cloudflare Worker (see the setup notes). Leave blank to use the public proxies.</div><input id="proxyUrl" type="url" placeholder="https://curio-proxy.yourname.workers.dev"><button class="ghost" onclick="saveProxy()">Save proxy</button><div id="proxyStatus" class="muted" style="font-size:13px"></div><div style="margin-top:20px" class="eyebrow">Suggested feeds</div><div id="suggestedFeeds"></div></div>
 <div id="tab-find" style="display:none"><div class="eyebrow">Find</div><div id="findStatus">Enter a search term below.</div><input id="findQuery" placeholder="e.g. Stoicism, quantum physics, Jane Austen"><button onclick="searchBooks()">📚 Search Open Library</button><button class="ghost" onclick="searchArchive()">🏛️ Search Internet Archive</button><div id="findResults"></div></div>
 <div id="tab-ideas" style="display:none"><div class="eyebrow">Ideas</div><div id="ideaStatus">No ideas saved yet.</div><label>Short quote or your own idea<textarea id="ideaText"></textarea></label><label>Book / article<input id="ideaSource"></label><label>Author<input id="ideaAuthor"></label><label>Your explanation<textarea id="ideaExplain" placeholder="What does this mean to you?"></textarea></label><label>Tags<input id="ideaTags" placeholder="philosophy, learning"></label><label>Source URL<input id="ideaUrl" type="url"></label><label>Image URL (optional)<input id="ideaImage" type="url"></label><button onclick="saveIdea()">Keep this thought</button><div id="ideaList"></div><div style="margin-top:20px" class="eyebrow">Saved articles</div><div id="savedList"></div></div>
@@ -30,6 +30,7 @@ nav button.active{color:#a5e8d2;background:#1b2230}
 <button class="ghost" onclick="exportData()">⬇️ Export backup (JSON)</button>
 <button class="ghost" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
 <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
+<div class="muted" style="font-size:12px;margin:10px 0">Curio version 32</div>
 <script>
 "use strict";
 var DATA={"feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
@@ -112,7 +113,7 @@ var STARTER_FEEDS_2=[
 {name:"Existential Comics (philosophy)",url:"https://existentialcomics.com/rss.xml"}
 ];
 function applyStarterFeeds(){
-  var packs=[{flag:"curio.starter27",feeds:STARTER_FEEDS},{flag:"curio.starter30",feeds:STARTER_FEEDS_2}];
+  var packs=[{flag:"curio.starter27",feeds:STARTER_FEEDS},{flag:"curio.starter30",feeds:STARTER_FEEDS_2},{flag:"curio.starter32",feeds:STARTER_FEEDS_3}];
   var added=[];
   try{
     for(var p=0;p<packs.length;p++){
@@ -162,7 +163,7 @@ function recordRevisit(c){
 }
 function pickRevisit(excludeIndex){
   window.curioRevisitIndex=-1;
-  if(filterSrc||filterQ)return -1;
+  if(filterSrc||filterQ||filterMins)return -1;
   sinceRevisit++;
   if(sinceRevisit<5||Math.random()>0.35)return -1;
   var now=Date.now(),best=-1,bestT=Infinity;
@@ -210,7 +211,7 @@ function substackToItems(arr,feedName,origin){
     if(p.type&&p.type!=="newsletter")continue;
     var url=p.canonical_url||(p.slug?origin+"/p/"+p.slug:"");
     if(!/^https?:\/\//i.test(url))continue;
-    out.push({kind:"article",title:p.title,url:url,summary:String(p.subtitle||p.description||p.truncated_body_text||"").slice(0,180),source:feedName,image:/^https?:\/\//i.test(p.cover_image||"")?p.cover_image:"",tags:[]});
+    out.push({kind:"article",title:p.title,url:url,summary:String(p.subtitle||p.description||p.truncated_body_text||"").slice(0,180),source:feedName,image:/^https?:\/\//i.test(p.cover_image||"")?p.cover_image:"",tags:[],words:(typeof p.wordcount==="number"&&p.wordcount>0)?p.wordcount:undefined});
   }
   return out;
 }
@@ -281,6 +282,82 @@ function loadOlder(i){
     return 0;
   }).then(function(n){olderBusy=false;return n});
 }
+var recent=[];var recentOpen=false;var MAX_RECENT=40;var filterMins=0;
+function loadRecent(){
+  try{var d=JSON.parse(localStorage.getItem("curio.recent"));if(Array.isArray(d))recent=d}catch(e){showStorageError("Could not read recently shown list: "+e.message)}
+}
+function saveRecent(){
+  try{localStorage.setItem("curio.recent",JSON.stringify(recent))}catch(e){showStorageError("Could not save recently shown list: "+e.message)}
+}
+function poolIndexByKey(k){for(var i=0;i<pool.length;i++){if(itemKey(pool[i])===k)return i}return -1}
+function unskip(k){var p=skippedIds.indexOf(k);if(p!==-1)skippedIds.splice(p,1)}
+function pushRecent(c){
+  var k=itemKey(c);if(!k)return;
+  for(var i=recent.length-1;i>=0;i--){if(recent[i].k===k)recent.splice(i,1)}
+  recent.push({k:k,t:String(c.title||c.text||"Untitled").slice(0,90)});
+  if(recent.length>MAX_RECENT)recent.splice(0,recent.length-MAX_RECENT);
+  saveRecent();
+  if(recentOpen)renderRecent();
+}
+function goBack(){
+  var st=document.getElementById("status");
+  var j=recent.length-2;
+  while(j>=0&&poolIndexByKey(recent[j].k)===-1)j--;
+  if(j<0){st.textContent="There is nothing earlier to go back to.";return}
+  var target=recent[j];
+  recent.length=j+1;
+  unskip(target.k);
+  discover(poolIndexByKey(target.k));
+}
+function openRecent(n){
+  var e=recent[n];if(!e)return;
+  var idx=poolIndexByKey(e.k);
+  if(idx===-1){document.getElementById("status").textContent="That item is no longer in your pool.";return}
+  unskip(e.k);
+  recentOpen=false;renderRecent();
+  discover(idx);
+}
+function toggleRecent(){recentOpen=!recentOpen;renderRecent()}
+function renderRecent(){
+  var el=document.getElementById("recentPanel");if(!el)return;
+  if(!recentOpen){el.innerHTML="";return}
+  if(!recent.length){el.innerHTML="<div class='card'><p class='muted'>Nothing shown yet.</p></div>";return}
+  var h="<div class='card'><p class='muted'>Your last "+recent.length+" cards, newest first. Tap one to open it again.</p>";
+  for(var i=recent.length-1;i>=0;i--){
+    var here=poolIndexByKey(recent[i].k)!==-1;
+    h+=here?"<button class='small ghost' style='display:block;width:100%;text-align:left;margin:4px 0' onclick='openRecent("+i+")'>"+(i===recent.length-1?"● ":"")+esc(recent[i].t)+"</button>":"<p class='muted' style='margin:4px 0'>"+esc(recent[i].t)+" (no longer in your pool)</p>";
+  }
+  el.innerHTML=h+"</div>";
+}
+function plainText(html){return new DOMParser().parseFromString(html||"","text/html").body.textContent||""}
+function countWords(enc,desc){
+  var full=enc||desc;
+  if(!full)return 0;
+  var t=plainText(full).replace(/\s+/g," ").trim();
+  if(!t)return 0;
+  if(/(continue reading|read more|read the rest|read full story)\b[^.!?]{0,80}$/i.test(t)||/(\[…\]|\[\.\.\.\]|…|\.\.\.)\s*[»›>]*\s*$/.test(t))return 0;
+  var w=t.split(" ").length;
+  if(!enc&&w<150)return 0;
+  return w;
+}
+function minutesFor(c){
+  if(!c)return null;
+  if(c.kind==="idea")return 1;
+  if(c.words>0)return Math.max(1,Math.round(c.words/200));
+  return null;
+}
+function readLabel(c){
+  var m=minutesFor(c);
+  return m?"⏱ about "+m+" min":"⏱ length unknown";
+}
+var STARTER_FEEDS_3=[
+{name:"The Atlantic: Science",url:"https://www.theatlantic.com/feed/channel/science/"},
+{name:"The Atlantic: Ideas",url:"https://www.theatlantic.com/feed/channel/ideas/"},
+{name:"The Atlantic: Best of",url:"https://www.theatlantic.com/feed/best-of/"},
+{name:"Medium: Philosophy",url:"https://medium.com/feed/tag/philosophy"},
+{name:"Medium: Psychology",url:"https://medium.com/feed/tag/psychology"},
+{name:"Medium: Science",url:"https://medium.com/feed/tag/science"}
+];
 function loadProxy(){
   try{var v=localStorage.getItem("curio.proxy");if(v){ownProxy=v;var el=document.getElementById("proxyUrl");if(el)el.value=v}}catch(e){showStorageError("Could not read proxy setting: "+e.message)}
 }
@@ -293,7 +370,7 @@ function saveProxy(){
   try{if(v)localStorage.setItem("curio.proxy",v);else localStorage.removeItem("curio.proxy")}catch(e){showStorageError("Could not save proxy setting: "+e.message)}
   st.textContent=v?"Saved. Curio will try this proxy before the public ones.":"Cleared. Using public proxies.";
 }
-load();loadSeen();trimPool();loadProxy();applyStarterFeeds();loadRevisit();loadArchiveState();
+load();loadSeen();trimPool();loadProxy();applyStarterFeeds();loadRevisit();loadArchiveState();loadRecent();
 function allFeeds(){return BUILTIN_FEEDS.concat(customFeeds)}
 function addToPool(item,deferPersist){
   if(!item)return false;
@@ -301,7 +378,10 @@ function addToPool(item,deferPersist){
   if(hiddenIds.indexOf(key)!==-1)return false;
   for(var i=0;i<pool.length;i++){
     var existingKey=pool[i].url||("idea:"+pool[i].text);
-    if(existingKey===key)return false;
+    if(existingKey===key){
+      if(item.words&&!pool[i].words){pool[i].words=item.words;window.curioDirty=true}
+      return false;
+    }
   }
   pool.push(item);
   if(!deferPersist)persist();
@@ -342,6 +422,7 @@ return weights[weights.length-1].index;
 }
 function matchesFilter(c){
   if(filterSrc&&(c.source||"")!==filterSrc)return false;
+  if(filterMins){var m=minutesFor(c);if(!m||m>filterMins)return false}
   if(filterQ){
     var h=((c.title||"")+" "+(c.text||"")+" "+(c.summary||"")+" "+(c.source||"")+" "+(c.tags||[]).join(" ")).toLowerCase();
     if(h.indexOf(filterQ)===-1)return false;
@@ -361,6 +442,7 @@ function refreshSourceOptions(){
 function setFilter(){
   filterSrc=document.getElementById("srcFilter").value;
   filterQ=document.getElementById("qFilter").value.trim().toLowerCase();
+  filterMins=Number(document.getElementById("timeFilter").value)||0;
   discover();
 }
 function pickIndex(excludeIndex){
@@ -406,7 +488,7 @@ renderBackupInfo();
 if(!pool.length){document.getElementById("status").textContent=autoRefresh(true)?"Your pool is empty, so I am fetching your feeds now…":"Your discovery pool is empty. Refresh feeds or add a link.";document.getElementById("card").innerHTML="";return}
 var i=(typeof preferredIndex==="number"&&preferredIndex>=0&&preferredIndex<pool.length)?preferredIndex:pickIndex();
 refreshSourceOptions();
-if(i===-1&&(filterSrc||filterQ)&&!anyMatch()){document.getElementById("status").textContent="Nothing in your pool matches this filter. Clear it or refresh feeds.";document.getElementById("card").innerHTML="";return}
+if(i===-1&&(filterSrc||filterQ||filterMins)&&!anyMatch()){document.getElementById("status").textContent="Nothing in your pool matches this filter. Clear it or refresh feeds."+(filterMins?" Only items with a known length can match a time filter, and many feeds send just a short excerpt.":"");document.getElementById("card").innerHTML="";return}
 if(i===-1&&skippedIds.length){skippedIds=[];i=pickIndex()}
 if(i===-1){
   document.getElementById("status").textContent="You have skipped every item in the pool. Refresh feeds or add a link.";
@@ -416,6 +498,7 @@ if(i===-1){
 var c=pool[i];
 markSeen(c);
 recordRevisit(c);
+pushRecent(c);
 if(unseenCount()<=5)autoRefresh(false);
 if(!window.curioActionMessage){
   document.getElementById("status").textContent="One item from your pool. "+poolInfo(i);
@@ -429,9 +512,9 @@ var html="<div class='card'>";
 var safeImageUrl=safeImage(c.image);
 if(safeImageUrl){html+="<img src='"+esc(safeImageUrl)+"' alt='' style='width:100%;border-radius:14px;margin-bottom:12px' onerror='this.style.display=\"none\"'>"}
 if(c.kind==="idea"){html+="<div class='quote'>“"+esc(c.text)+"”</div><p class='muted'>— "+esc(c.author)+" · "+esc(c.source)+"</p>"+(c.explain?"<p>"+esc(c.explain)+"</p>":"")}
-else{html+="<div class='title'>"+esc(c.title)+"</div><p class='muted'>"+esc(c.summary)+"</p><p class='muted'>Source: "+esc(c.source)+"</p><p><a href='"+esc(c.url)+"' target='_blank' onclick='showTakeaway()'>Open original ↗</a></p>"}
+else{html+="<div class='title'>"+esc(c.title)+"</div><p class='muted'>"+esc(c.summary)+"</p><p class='muted'>Source: "+esc(c.source)+" · "+esc(readLabel(c))+"</p><p><a href='"+esc(c.url)+"' target='_blank' onclick='showTakeaway()'>Open original ↗</a></p>"}
 html+="<div>"+tagHtml+"</div>";
-html+="<button class='small' onclick='likeItem("+i+")'>♡ More like this</button><button class='small' onclick='saveItem("+i+")'>＋ Save</button><button class='small ghost' onclick='dislikeItem("+i+")'>－ Less like this</button><button class='small ghost' onclick='skipItem("+i+")'>Skip →</button><button class='small ghost' onclick='hideItem("+i+")'>Hide ✕</button>"+(c.kind!=="idea"?"<button class='small ghost' onclick='copyExplain("+i+")'>🧠 Copy explain prompt</button><button class='small' onclick='showTakeaway()'>✍️ Note a takeaway</button>":"")+"<div id='takeawayBox' style='display:none;margin-top:10px'><textarea id='takeawayText' placeholder='One line: what did you learn, or what do you want to remember?'></textarea><button class='small' onclick='saveTakeaway("+i+")'>Save to Ideas</button></div></div>";
+html+="<button class='small ghost' onclick='goBack()'>← Back</button><button class='small' onclick='likeItem("+i+")'>♡ More like this</button><button class='small' onclick='saveItem("+i+")'>＋ Save</button><button class='small ghost' onclick='dislikeItem("+i+")'>－ Less like this</button><button class='small ghost' onclick='skipItem("+i+")'>Skip →</button><button class='small ghost' onclick='hideItem("+i+")'>Hide ✕</button>"+(c.kind!=="idea"?"<button class='small ghost' onclick='copyExplain("+i+")'>🧠 Copy explain prompt</button><button class='small' onclick='showTakeaway()'>✍️ Note a takeaway</button>":"")+"<div id='takeawayBox' style='display:none;margin-top:10px'><textarea id='takeawayText' placeholder='One line: what did you learn, or what do you want to remember?'></textarea><button class='small' onclick='saveTakeaway("+i+")'>Save to Ideas</button></div></div>";
 document.getElementById("card").innerHTML=html;
 }
 function copyText(t){
@@ -584,9 +667,14 @@ function get(tag){var el=n.getElementsByTagName(tag)[0];return el?el.textContent
 var title=get("title");var link=get("link");
 if(!link){var alt=n.querySelector("link[href]");link=alt?alt.getAttribute("href"):""}
 if(!title||!link)continue;
-var raw=get("description")||get("summary")||get("content");
+var enc=get("content:encoded")||get("content");
+var desc=get("description")||get("summary");
+var raw=desc||enc;
 var summary=new DOMParser().parseFromString(raw,"text/html").body.textContent||"";
-out.push({kind:"article",title:title,url:link,summary:summary.slice(0,180),source:feedName,image:extractImage(n,raw),tags:[]});
+var words=countWords(enc,desc);
+var item={kind:"article",title:title,url:link,summary:summary.slice(0,180),source:feedName,image:extractImage(n,raw),tags:[]};
+if(words>0)item.words=words;
+out.push(item);
 }
 return out;
 }
@@ -614,7 +702,7 @@ function refreshFeedPromise(i){
     for(var j=0;j<items.length;j++){
       if(addToPool(items[j],true))added++;
     }
-    if(added)persist();
+    if(added||window.curioDirty){persist();window.curioDirty=false}
     document.getElementById("feedStatus").textContent=esc(f.name)+": "+added+" new item"+(added===1?"":"s")+" added. The feed listed "+items.length+" recent articles, and "+(items.length-added)+" were already in your pool or hidden. (via "+esc(result.route)+")";
     renderFeeds();
     return added;
@@ -670,7 +758,24 @@ function normalizeFeedUrl(url){
   try{
     var u=new URL(url);
     var h=u.hostname.toLowerCase();
+    var segs=u.pathname.split("/").filter(Boolean);
     if(/\.substack\.com$/.test(h)&&h.indexOf("www.")!==0&&h!=="open.substack.com"&&!/\/feed\/?$/i.test(u.pathname))return u.origin+"/feed";
+    if(h==="medium.com"||h==="www.medium.com"){
+      var reserved=["feed","topic","search","me","plans","membership","new-story","p","m","about","jobs","creators","policy","help","tag"];
+      if(segs[0]==="feed")return url;
+      if(segs[0]==="tag"&&segs[1])return "https://medium.com/feed/tag/"+segs[1];
+      if(segs[0]&&segs[0].charAt(0)==="@")return "https://medium.com/feed/"+segs[0];
+      if(segs[0]&&segs[1]==="tagged"&&segs[2])return "https://medium.com/feed/"+segs[0]+"/tagged/"+segs[2];
+      if(segs[0]&&reserved.indexOf(segs[0])===-1)return "https://medium.com/feed/"+segs[0];
+      return url;
+    }
+    if(/\.medium\.com$/.test(h)&&h.indexOf("www.")!==0&&!/\/feed\/?$/i.test(u.pathname))return u.origin+"/feed";
+    if(h==="theatlantic.com"||h==="www.theatlantic.com"){
+      if(segs[0]==="feed")return url;
+      if(!segs.length)return "https://www.theatlantic.com/feed/all/";
+      var channels=["science","ideas","health","technology","books","politics","national","education"];
+      if(channels.indexOf(segs[0])!==-1)return "https://www.theatlantic.com/feed/channel/"+segs[0]+"/";
+    }
   }catch(e){}
   return url;
 }
@@ -680,7 +785,7 @@ function addFeed(){
   if(!url){st.textContent="Paste a site or feed address first.";return}
   if(!/^https?:\/\//i.test(url)){st.textContent="URL must start with http:// or https://";return}
   var fixed=normalizeFeedUrl(url);
-  var note=fixed!==url?" (Substack address converted to its feed: "+fixed+")":"";
+  var note=fixed!==url?" (Address converted to its feed: "+fixed+")":"";
   url=fixed;
   if(!name){try{name=new URL(url).hostname.replace("www.","")}catch(e){name=url}}
   for(var i=0;i<allFeeds().length;i++){if(allFeeds()[i].url===url){st.textContent="This feed is already added.";return}}
