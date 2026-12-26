@@ -20,7 +20,7 @@ nav button{display:block;width:auto;padding:8px 10px;margin:0;background:transpa
 nav button.active{color:#a5e8d2;background:#1b2230}
 </style></head><body><div id="errorBanner" style="display:none;background:#f87171;color:#1a1a1a;padding:10px 14px;font-size:13px"></div>
 <div id="tab-discover"><div class="eyebrow">Discover</div><h1>Where will your<br>curiosity take you?</h1><div id="backupNudge"></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px"><select id="srcFilter" onchange="setFilter()" style="flex:1 1 140px;min-width:0;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:10px;font:inherit"><option value="">All sources</option></select><select id="timeFilter" onchange="setFilter()" style="flex:1 1 120px;min-width:0;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:10px;font:inherit"><option value="0">Any length</option><option value="2">Up to 2 min</option><option value="5">Up to 5 min</option><option value="10">Up to 10 min</option><option value="20">Up to 20 min</option></select><input id="qFilter" placeholder="Search, then Enter" onchange="setFilter()" style="flex:2 1 160px;min-width:0;margin:0"></div><div style="margin-bottom:6px"><button class="small ghost" onclick="toggleRecent()">🕘 Recently shown</button></div><div id="recentPanel"></div><div id="status">Your discovery pool is empty. Refresh feeds or add a link.</div><div id="card"></div><button onclick="discover()">✦ Surprise me with something new</button></div>
-<div id="tab-feeds" style="display:none"><div class="eyebrow">Feeds</div><div id="feedStatus">Tap “Refresh feeds” to add recent articles to Discover.</div><button onclick="refreshAll()">↻ Refresh all feeds</button><div id="feedList"></div><div style="margin-top:20px" class="eyebrow">Add your own feed</div><label>Feed name<input id="feedName" placeholder="e.g. My favorite blog"></label><label>RSS / Atom URL<input id="feedUrl" type="url" placeholder="https://example.com/feed"></label><button onclick="addFeed()">＋ Add this feed</button><div style="margin-top:20px" class="eyebrow">Your own proxy (optional)</div><div class="muted" style="font-size:13px">Paste the address of your own Cloudflare Worker (see the setup notes). Leave blank to use the public proxies.</div><input id="proxyUrl" type="url" placeholder="https://curio-proxy.yourname.workers.dev"><button class="ghost" onclick="saveProxy()">Save proxy</button><div id="proxyStatus" class="muted" style="font-size:13px"></div><div style="margin-top:20px" class="eyebrow">Suggested feeds</div><div id="suggestedFeeds"></div></div>
+<div id="tab-feeds" style="display:none"><div class="eyebrow">Feeds</div><div id="feedStatus">Tap “Refresh feeds” to add recent articles to Discover.</div><button onclick="refreshAll()">↻ Refresh all feeds</button><button class="ghost" onclick="cleanOrphans()">🧹 Remove articles from feeds I removed</button><div id="feedList"></div><div style="margin-top:20px" class="eyebrow">Add your own feed</div><label>Feed name<input id="feedName" placeholder="e.g. My favorite blog"></label><label>RSS / Atom URL<input id="feedUrl" type="url" placeholder="https://example.com/feed"></label><button onclick="addFeed()">＋ Add this feed</button><div style="margin-top:20px" class="eyebrow">Your own proxy (optional)</div><div class="muted" style="font-size:13px">Paste the address of your own Cloudflare Worker (see the setup notes). Leave blank to use the public proxies.</div><input id="proxyUrl" type="url" placeholder="https://curio-proxy.yourname.workers.dev"><button class="ghost" onclick="saveProxy()">Save proxy</button><div id="proxyStatus" class="muted" style="font-size:13px"></div><div style="margin-top:20px" class="eyebrow">Suggested feeds</div><div id="suggestedFeeds"></div></div>
 <div id="tab-find" style="display:none"><div class="eyebrow">Find</div><div id="findStatus">Enter a search term below.</div><input id="findQuery" placeholder="e.g. Stoicism, quantum physics, Jane Austen"><button onclick="searchBooks()">📚 Search Open Library</button><button class="ghost" onclick="searchArchive()">🏛️ Search Internet Archive</button><div id="findResults"></div></div>
 <div id="tab-ideas" style="display:none"><div class="eyebrow">Ideas</div><div id="ideaStatus">No ideas saved yet.</div><label>Short quote or your own idea<textarea id="ideaText"></textarea></label><label>Book / article<input id="ideaSource"></label><label>Author<input id="ideaAuthor"></label><label>Your explanation<textarea id="ideaExplain" placeholder="What does this mean to you?"></textarea></label><label>Tags<input id="ideaTags" placeholder="philosophy, learning"></label><label>Source URL<input id="ideaUrl" type="url"></label><label>Image URL (optional)<input id="ideaImage" type="url"></label><button onclick="saveIdea()">Keep this thought</button><div id="ideaList"></div><div style="margin-top:20px" class="eyebrow">Saved articles</div><div id="savedList"></div></div>
 
@@ -30,7 +30,7 @@ nav button.active{color:#a5e8d2;background:#1b2230}
 <button class="ghost" onclick="exportData()">⬇️ Export backup (JSON)</button>
 <button class="ghost" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
 <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
-<div class="muted" style="font-size:12px;margin:10px 0">Curio version 32</div>
+<div class="muted" style="font-size:12px;margin:10px 0">Curio version 33</div>
 <script>
 "use strict";
 var DATA={"feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
@@ -358,6 +358,38 @@ var STARTER_FEEDS_3=[
 {name:"Medium: Psychology",url:"https://medium.com/feed/tag/psychology"},
 {name:"Medium: Science",url:"https://medium.com/feed/tag/science"}
 ];
+function feedNameSet(){
+  var names=Object.create(null),all=allFeeds();
+  for(var i=0;i<all.length;i++)names[all[i].name]=true;
+  return names;
+}
+function isOrphan(c,names){
+  if(!c||c.kind==="idea")return false;
+  var src=c.source||"";
+  if(!src||names[src])return false;
+  if(src==="Open Library"||src==="Internet Archive")return false;
+  if(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(src))return false;
+  return true;
+}
+function poolChangedNotice(msg){
+  document.getElementById("card").innerHTML="";
+  document.getElementById("status").textContent=msg;
+  renderRecent();
+}
+function cleanOrphans(){
+  var st=document.getElementById("feedStatus");
+  var names=feedNameSet(),counts={},total=0;
+  for(var i=0;i<pool.length;i++){
+    if(isOrphan(pool[i],names)){var k=pool[i].source;counts[k]=(counts[k]||0)+1;total++}
+  }
+  if(!total){st.textContent="Nothing to clean. Every article in your pool comes from a feed you still follow, or was added by hand.";return}
+  var lines=Object.keys(counts).sort().map(function(k){return "• "+k+": "+counts[k]});
+  if(!confirm("Remove "+total+" articles from feeds you no longer follow?\n\n"+lines.join("\n")+"\n\nYour Saved items and Ideas are not touched."))return;
+  pool=pool.filter(function(c){return !isOrphan(c,names)});
+  persist();
+  st.textContent="Removed "+total+" articles from feeds you no longer follow.";
+  poolChangedNotice("Your pool was cleaned. Tap Surprise me for a fresh card.");
+}
 function loadProxy(){
   try{var v=localStorage.getItem("curio.proxy");if(v){ownProxy=v;var el=document.getElementById("proxyUrl");if(el)el.value=v}}catch(e){showStorageError("Could not read proxy setting: "+e.message)}
 }
@@ -805,8 +837,18 @@ function addFeed(){
   });
 }
 function removeFeed(i){
-var f=allFeeds()[i];customFeeds=customFeeds.filter(function(x){return x.url!==f.url});persist();renderFeeds();renderSuggested();
-document.getElementById("feedStatus").textContent="Removed "+esc(f.name)+".";
+  var f=allFeeds()[i];
+  customFeeds=customFeeds.filter(function(x){return x.url!==f.url});
+  var removed=0;
+  if(!feedNameSet()[f.name]){
+    var before=pool.length;
+    pool=pool.filter(function(c){return c.kind==="idea"||c.source!==f.name});
+    removed=before-pool.length;
+  }
+  if(archiveState[f.url]){delete archiveState[f.url];saveArchiveState()}
+  persist();renderFeeds();renderSuggested();
+  document.getElementById("feedStatus").textContent="Removed "+f.name+(removed?" and its "+removed+" articles from your pool.":".");
+  if(removed)poolChangedNotice("Your pool changed. Tap Surprise me for a fresh card.");
 }
 var SUGGESTED=[
 {name:"BBC News",url:"https://feeds.bbci.co.uk/news/rss.xml"},
