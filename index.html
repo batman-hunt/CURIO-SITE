@@ -1,36 +1,88 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Curio · Stay curious</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#10141c"><link rel="icon" href="icon-192.png"><style>
-body{margin:0;background:#10141c;color:#f2f1ed;font:16px/1.6 system-ui,sans-serif;padding:16px 16px 90px}
-h1{font:500 28px/1.2 Georgia,serif;margin:10px 0 16px}
-.eyebrow{color:#a5e8d2;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700}
-.card{background:#1b2230;border:1px solid #344052;border-radius:20px;padding:18px;margin-bottom:14px}
-.title{font-size:19px;font-weight:700;margin:8px 0}
-.muted{color:#acb8cb;font-size:14px}
-button{display:block;width:100%;padding:13px;margin-top:10px;border:0;border-radius:14px;background:#a5e8d2;color:#102920;font:700 15px system-ui;cursor:pointer}
-button.ghost{background:transparent;color:#acb8cb;border:1px solid #344052}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Curio · Stay curious</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icon-192.png"><style>
+:root,[data-theme="C"]{--bg:#000000;--cd:#0e0e12;--ln:#24242c;--tx:#ececf1;--mu:#8e8ea0;--ac:#b69cff;--on:#1a1030}
+[data-theme="A"]{--bg:#10141c;--cd:#1b2230;--ln:#344052;--tx:#f2f1ed;--mu:#acb8cb;--ac:#a5e8d2;--on:#102920}
+[data-theme="B"]{--bg:#15110d;--cd:#1f1912;--ln:#3a3026;--tx:#f1e7d6;--mu:#b8a88f;--ac:#e6a23c;--on:#2a1a04}
+[data-theme="D"]{--bg:#0f1512;--cd:#17211c;--ln:#2c3c33;--tx:#e8efe9;--mu:#9fb3a6;--ac:#9bd18b;--on:#11260b}
+[data-theme="E"]{--bg:#0f1620;--cd:#182231;--ln:#2c3a4f;--tx:#e5ecf5;--mu:#8da2bd;--ac:#7cb4ff;--on:#08203f}
+[data-theme="F"]{--bg:#17110f;--cd:#231a16;--ln:#43332b;--tx:#f3e9dc;--mu:#bfa995;--ac:#d9786a;--on:#2b0f0a}
+:root{--serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--t-title:27px;--t-sum:15px;color-scheme:dark}
+[data-size="S"]{--t-title:23px;--t-sum:14px}
+[data-size="L"]{--t-title:32px;--t-sum:18px}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:720px;background:var(--bg);color:var(--tx);font:16px/1.6 var(--sans);padding:16px 18px 96px}
+h1{font:500 28px/1.2 var(--serif);margin:10px 0 16px}
+.eyebrow{color:var(--ac);font-size:13px;letter-spacing:1.2px;font-weight:500}
+.hdr{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ln);padding-bottom:10px;margin-bottom:12px}
+.sec{color:var(--ac);font-size:13px;letter-spacing:1px;margin:26px 0 8px;padding-top:14px;border-top:1px solid var(--ln)}
+.card{background:transparent;border:0;border-top:1px solid var(--ln);border-radius:0;padding:14px 0;margin:0}
+.title{font:500 19px/1.3 var(--serif);margin:6px 0}
+.muted{color:var(--mu);font-size:14px}
+a{color:var(--ac);text-decoration:none}
+button{display:block;width:100%;padding:13px;margin-top:10px;border:0;border-radius:12px;background:var(--ac);color:var(--on);font:500 15px var(--sans);cursor:pointer}
+button.ghost{background:transparent;color:var(--mu);border:1px solid var(--ln)}
 button.small{display:inline-block;width:auto;padding:9px 13px;margin:5px 5px 0 0;font-size:13px}
-a{color:#a5e8d2;text-decoration:none}
-input,textarea{display:block;width:100%;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:11px;margin:6px 0 12px;font:inherit}
+button.act{display:inline-flex;align-items:center;gap:6px;width:auto;padding:9px 12px 9px 0;margin:0 6px 0 0;background:transparent;border:0;border-radius:8px;color:var(--mu);font:14px var(--sans)}
+button.act.main{color:var(--ac)}
+button.act.on{color:var(--ac)}
+button.act.on svg{fill:currentColor}
+button.chip{display:inline-block;width:auto;padding:6px 12px;margin:0 6px 8px 0;background:transparent;border:1px solid var(--ln);border-radius:16px;color:var(--mu);font:13px var(--sans)}
+button.chip.on{border-color:var(--ac);color:var(--ac)}
+svg.i{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+input,textarea,select{display:block;width:100%;background:var(--cd);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:11px;margin:6px 0 12px;font:inherit}
+select{padding:10px}
 textarea{min-height:70px;resize:vertical}
-label{display:block;font-size:13px;color:#acb8cb;margin:8px 0 4px}
-#status,#feedStatus,#findStatus,#ideaStatus,#manualStatus{background:#1b2230;border:1px solid #344052;border-radius:14px;padding:11px;margin-bottom:14px;min-height:36px}
-.quote{font:20px/1.5 Georgia,serif;color:#f6d5bb;border-left:3px solid #a5e8d2;padding-left:12px;margin:8px 0}
-.pill{display:inline-block;font-size:12px;background:#ffffff09;color:#d3dded;padding:5px 10px;border-radius:30px;margin:3px 4px 3px 0}
-nav{position:fixed;bottom:0;left:0;right:0;background:#0d1117;border-top:1px solid #344052;display:flex;justify-content:space-around;padding:8px 0;z-index:10}
-nav button{display:block;width:auto;padding:8px 10px;margin:0;background:transparent;color:#acb8cb;font:600 12px system-ui;border:0;border-radius:10px}
-nav button.active{color:#a5e8d2;background:#1b2230}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 4px}
+#status,#feedStatus,#ideaStatus,#manualStatus,.statusline{color:var(--mu);font-size:13px;line-height:1.5;padding:0 0 10px;margin-bottom:12px;min-height:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.filters select,.filters input{margin:0}
+.ed{padding:6px 0 4px}
+.ed-kicker{font-size:13px;color:var(--ac);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ed-title{font:500 var(--t-title)/1.2 var(--serif);margin:8px 0 12px}
+.ed-sum{font:var(--t-sum)/1.65 var(--serif);color:var(--mu)}
+.ed-img{width:100%;border-radius:12px;margin-bottom:12px}
+.readlink{font-size:14px}
+hr.rule{border:0;border-top:1px solid var(--ln);margin:16px 0 8px}
+.acts{display:flex;flex-wrap:wrap;align-items:center}
+.moreBox{display:none}
+.quote{font:italic 21px/1.5 var(--serif);color:var(--tx);border-left:2px solid var(--ac);padding-left:14px;margin:8px 0}
+.pill{display:inline-block;font-size:12px;background:var(--cd);color:var(--mu);border:1px solid var(--ln);padding:3px 10px;border-radius:30px;margin:3px 4px 3px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px max(0px,calc((100vw - 720px)/2));z-index:10}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;width:auto;padding:6px 4px;margin:0;background:transparent;color:var(--mu);font:11px var(--sans);border:0;border-radius:0}
+nav button.active{color:var(--ac);background:transparent}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
 </style></head><body><div id="errorBanner" style="display:none;background:#f87171;color:#1a1a1a;padding:10px 14px;font-size:13px"></div>
-<div id="tab-discover"><div class="eyebrow">Discover</div><h1>Where will your<br>curiosity take you?</h1><div id="backupNudge"></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px"><select id="srcFilter" onchange="setFilter()" style="flex:1 1 140px;min-width:0;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:10px;font:inherit"><option value="">All sources</option></select><select id="timeFilter" onchange="setFilter()" style="flex:1 1 120px;min-width:0;background:#101722;color:#f2f1ed;border:1px solid #344052;border-radius:14px;padding:10px;font:inherit"><option value="0">Any length</option><option value="2">Up to 2 min</option><option value="5">Up to 5 min</option><option value="10">Up to 10 min</option><option value="20">Up to 20 min</option></select><input id="qFilter" placeholder="Search, then Enter" onchange="setFilter()" style="flex:2 1 160px;min-width:0;margin:0"></div><div style="margin-bottom:6px"><button class="small ghost" onclick="toggleRecent()">🕘 Recently shown</button></div><div id="recentPanel"></div><div id="status">Your discovery pool is empty. Refresh feeds or add a link.</div><div id="card"></div><button onclick="discover()">✦ Surprise me with something new</button></div>
-<div id="tab-feeds" style="display:none"><div class="eyebrow">Feeds</div><div id="feedStatus">Tap “Refresh feeds” to add recent articles to Discover.</div><button onclick="refreshAll()">↻ Refresh all feeds</button><button class="ghost" onclick="cleanOrphans()">🧹 Remove articles from feeds I removed</button><div id="feedList"></div><div style="margin-top:20px" class="eyebrow">Add your own feed</div><label>Feed name<input id="feedName" placeholder="e.g. My favorite blog"></label><label>RSS / Atom URL<input id="feedUrl" type="url" placeholder="https://example.com/feed"></label><button onclick="addFeed()">＋ Add this feed</button><div style="margin-top:20px" class="eyebrow">Your own proxy (optional)</div><div class="muted" style="font-size:13px">Paste the address of your own Cloudflare Worker (see the setup notes). Leave blank to use the public proxies.</div><input id="proxyUrl" type="url" placeholder="https://curio-proxy.yourname.workers.dev"><button class="ghost" onclick="saveProxy()">Save proxy</button><div id="proxyStatus" class="muted" style="font-size:13px"></div><div style="margin-top:20px" class="eyebrow">Suggested feeds</div><div id="suggestedFeeds"></div></div>
-<div id="tab-find" style="display:none"><div class="eyebrow">Find</div><div id="findStatus">Enter a search term below.</div><input id="findQuery" placeholder="e.g. Stoicism, quantum physics, Jane Austen"><button onclick="searchBooks()">📚 Search Open Library</button><button class="ghost" onclick="searchArchive()">🏛️ Search Internet Archive</button><div id="findResults"></div></div>
-<div id="tab-ideas" style="display:none"><div class="eyebrow">Ideas</div><div id="ideaStatus">No ideas saved yet.</div><label>Short quote or your own idea<textarea id="ideaText"></textarea></label><label>Book / article<input id="ideaSource"></label><label>Author<input id="ideaAuthor"></label><label>Your explanation<textarea id="ideaExplain" placeholder="What does this mean to you?"></textarea></label><label>Tags<input id="ideaTags" placeholder="philosophy, learning"></label><label>Source URL<input id="ideaUrl" type="url"></label><label>Image URL (optional)<input id="ideaImage" type="url"></label><button onclick="saveIdea()">Keep this thought</button><div id="ideaList"></div><div style="margin-top:20px" class="eyebrow">Saved articles</div><div id="savedList"></div></div>
+<div id="tab-discover"><div class="hdr"><span class="eyebrow">Discover</span></div><div id="backupNudge"></div><div class="filters"><select id="srcFilter" onchange="setFilter()" style="flex:1 1 140px;min-width:0"><option value="">All sources</option></select><select id="timeFilter" onchange="setFilter()" style="flex:1 1 120px;min-width:0"><option value="0">Any length</option><option value="2">Up to 2 min</option><option value="5">Up to 5 min</option><option value="10">Up to 10 min</option><option value="20">Up to 20 min</option></select><input id="qFilter" placeholder="Search, then Enter" onchange="setFilter()" style="flex:2 1 160px;min-width:0"></div><div style="margin:6px 0"><button class="act" data-icon="clock" onclick="toggleRecent()">Recently shown</button></div><div id="recentPanel"></div><div id="status">Your discovery pool is empty. Refresh feeds or add a link.</div><div id="card"></div><button class="ghost" onclick="discover()">Surprise me with something new</button></div>
+<div id="tab-feeds" style="display:none"><div class="hdr"><span class="eyebrow">Feeds</span></div><div id="feedStatus">Tap “Refresh feeds” to add recent articles to Discover.</div><button onclick="refreshAll()">↻ Refresh all feeds</button><button class="ghost" onclick="cleanOrphans()">🧹 Remove articles from feeds I removed</button><div id="feedList"></div><div style="margin-top:20px" class="eyebrow">Add your own feed</div><label>Feed name<input id="feedName" placeholder="e.g. My favorite blog"></label><label>RSS / Atom URL<input id="feedUrl" type="url" placeholder="https://example.com/feed"></label><button onclick="addFeed()">＋ Add this feed</button><div style="margin-top:20px" class="eyebrow">Your own proxy (optional)</div><div class="muted" style="font-size:13px">Paste the address of your own Cloudflare Worker (see the setup notes). Leave blank to use the public proxies.</div><input id="proxyUrl" type="url" placeholder="https://curio-proxy.yourname.workers.dev"><button class="ghost" onclick="saveProxy()">Save proxy</button><div id="proxyStatus" class="muted" style="font-size:13px"></div><div style="margin-top:20px" class="eyebrow">Suggested feeds</div><div id="suggestedFeeds"></div></div>
+<div id="tab-explore" style="display:none"><div class="hdr"><span class="eyebrow">Explore</span></div>
+<div id="exStatus" class="statusline">Search what you have collected, meet a concept, or hear a thinker.</div>
+<div class="sec" style="margin-top:6px;border-top:0;padding-top:0">Search my stuff</div>
+<input id="exQuery" placeholder="Search articles, saves, ideas and notes" oninput="exploreSearch()">
+<div id="scopeChips"></div>
+<div id="exResults"></div>
+<div class="sec">A concept to chew on</div>
+<div id="topicChips"></div>
+<div id="conceptStatus" class="muted"></div>
+<div id="conceptCard"></div>
+<div style="margin-top:14px" class="muted">Or look up any concept</div>
+<input id="lookupQ" placeholder="e.g. Occam's razor" onchange="lookupConcept()">
+<button class="ghost" onclick="lookupConcept()">Look up</button>
+<div id="lookupResults"></div>
+<div class="sec">A thinker, a thought</div>
+<button class="act main" data-icon="compass" onclick="newThought()">Show me a thought</button>
+<div id="thoughtCard"></div>
+</div>
+<div id="tab-ideas" style="display:none"><div class="hdr"><span class="eyebrow">Ideas</span></div><div id="ideaStatus">No ideas saved yet.</div><label>Short quote or your own idea<textarea id="ideaText"></textarea></label><label>Book / article<input id="ideaSource"></label><label>Author<input id="ideaAuthor"></label><label>Your explanation<textarea id="ideaExplain" placeholder="What does this mean to you?"></textarea></label><label>Tags<input id="ideaTags" placeholder="philosophy, learning"></label><label>Source URL<input id="ideaUrl" type="url"></label><label>Image URL (optional)<input id="ideaImage" type="url"></label><button onclick="saveIdea()">Keep this thought</button><div id="ideaList"></div><div style="margin-top:20px" class="eyebrow">Saved articles</div><div id="savedList"></div></div>
 
-<div id="tab-add" style="display:none"><div class="eyebrow">Add link</div><div id="manualStatus">Paste a link and Curio will read the title for you. Then tap Add to Discover.</div><label>Link (paste it here)<input id="manualUrl" type="url" onchange="autoFill()"></label><button class="ghost" onclick="autoFill()">🔎 Fetch title from link</button><label>Title (filled in for you, you can edit it)<input id="manualTitle"></label><label>Summary / why it interests you<textarea id="manualSummary"></textarea></label><label>Tags (comma separated)<input id="manualTags" placeholder="science, philosophy"></label><label>Image URL (optional)<input id="manualImage" type="url"></label><button onclick="addManual()">Add to Discover</button><div style="margin-top:24px" class="eyebrow">Added by hand</div><div class="muted" style="font-size:13px">Links you added with this tab, or from the Find tab. Delete any you do not want in Discover.</div><div id="handList"></div></div>
-<nav><button id="nav-discover" onclick="showTab('discover')">Discover</button><button id="nav-feeds" onclick="showTab('feeds')">Feeds</button><button id="nav-find" onclick="showTab('find')">Find</button><button id="nav-ideas" onclick="showTab('ideas')">Ideas</button><button id="nav-add" onclick="showTab('add')">Add</button></nav>
-<div style="margin-top:24px" class="eyebrow">Backup</div><div id="backupInfo" class="muted" style="font-size:13px;margin:6px 0"></div>
+<div id="tab-add" style="display:none"><div class="hdr"><span class="eyebrow">Add link</span></div><div id="manualStatus">Paste a link and Curio will read the title for you. Then tap Add to Discover.</div><label>Link (paste it here)<input id="manualUrl" type="url" onchange="autoFill()"></label><button class="ghost" onclick="autoFill()">🔎 Fetch title from link</button><label>Title (filled in for you, you can edit it)<input id="manualTitle"></label><label>Summary / why it interests you<textarea id="manualSummary"></textarea></label><label>Tags (comma separated)<input id="manualTags" placeholder="science, philosophy"></label><label>Image URL (optional)<input id="manualImage" type="url"></label><button onclick="addManual()">Add to Discover</button><div style="margin-top:24px" class="eyebrow">Added by hand</div><div class="muted" style="font-size:13px">Links you added with this tab. Delete any you do not want in Discover.</div><div id="handList"></div></div>
+<nav><button id="nav-discover" data-icon="book" onclick="showTab('discover')">Discover</button><button id="nav-feeds" data-icon="rss" onclick="showTab('feeds')">Feeds</button><button id="nav-explore" data-icon="compass" onclick="showTab('explore')">Explore</button><button id="nav-ideas" data-icon="bulb" onclick="showTab('ideas')">Ideas</button><button id="nav-add" data-icon="plus" onclick="showTab('add')">Add</button></nav>
+<div class="sec">Appearance</div>
+<div class="muted" style="margin-bottom:6px">Colors</div><div id="themeChips"></div>
+<div class="muted" style="margin:6px 0">Text size</div><div id="sizeChips"></div>
+<div class="sec">Backup</div><div id="backupInfo" class="muted" style="font-size:13px;margin:6px 0"></div>
 <button class="ghost" onclick="exportData()">⬇️ Export backup (JSON)</button>
 <button class="ghost" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
 <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
-<div class="muted" style="font-size:12px;margin:10px 0">Curio version 34</div>
+<div class="muted" style="font-size:12px;margin:10px 0">Curio version 35</div>
 <script>
 "use strict";
 var DATA={"feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
@@ -205,7 +257,7 @@ function saveTakeaway(i){
   var st=document.getElementById("status");
   var t=document.getElementById("takeawayText").value.trim();
   if(!t){st.textContent="Write one line first, even a few words.";return}
-  var idea={kind:"idea",text:t,source:c.title||"",author:c.source||"",explain:"",tags:(c.tags||[]).concat(["takeaway"]),url:(c.url?c.url+"#takeaway-"+Date.now().toString(36):""),image:""};
+  var idea={kind:"idea",text:t,source:c.title||"",author:c.source||"",explain:"",tags:(c.tags||[]).concat(["takeaway"]),url:(c.url?c.url+"#takeaway-"+Date.now().toString(36):""),image:"",notebook:true};
   ideas.push(idea);persist();
   document.getElementById("takeawayText").value="";
   document.getElementById("takeawayBox").style.display="none";
@@ -365,7 +417,7 @@ function minutesFor(c){
 }
 function readLabel(c){
   var m=minutesFor(c);
-  return m?"⏱ about "+m+" min":"⏱ length unknown";
+  return m?"about "+m+" min":"length unknown";
 }
 var STARTER_FEEDS_3=[
 {name:"The Atlantic: Science",url:"https://www.theatlantic.com/feed/channel/science/"},
@@ -407,11 +459,12 @@ function cleanOrphans(){
   st.textContent="Removed "+total+" articles from feeds you no longer follow.";
   poolChangedNotice("Your pool was cleaned. Tap Surprise me for a fresh card.");
 }
+function notebookOnly(c){return !!c&&c.kind==="idea"&&(c.notebook===true||(c.tags||[]).indexOf("takeaway")!==-1)}
 function purgeTakeawaysFromPool(){
-  pool=pool.filter(function(c){return !(c.kind==="idea"&&(c.tags||[]).indexOf("takeaway")!==-1)});
+  pool=pool.filter(function(c){return !notebookOnly(c)});
 }
 function resurfaces(c){
-  return c&&c.kind==="idea"&&c.resurface!==false&&(c.tags||[]).indexOf("takeaway")===-1;
+  return c&&c.kind==="idea"&&c.resurface!==false&&!notebookOnly(c);
 }
 function savedIndexByKey(k){for(var i=0;i<savedItems.length;i++){if(itemKey(savedItems[i])===k)return i}return -1}
 function isFavorite(c){
@@ -501,6 +554,385 @@ function deleteIdea(i){
   persist();renderIdeas();
   poolChangedNotice("Idea deleted. Tap Surprise me for a fresh card.");
 }
+var ICONS={
+back:'<polyline points="12 19 5 12 12 5"/><line x1="19" y1="12" x2="5" y2="12"/>',
+next:'<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+bookmark:'<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+pencil:'<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>',
+layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+dots:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+heart:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+down:'<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/>',
+x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+book:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+rss:'<path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>',
+compass:'<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+bulb:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+copy:'<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'
+};
+function icon(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[n]||"")+'</svg>'}
+function actBtn(label,icn,fn,cls){return "<button class='act"+(cls?" "+cls:"")+"' onclick=\""+fn+"\">"+icon(icn)+"<span>"+label+"</span></button>"}
+function decorateIcons(){
+  if(!document.querySelectorAll)return;
+  var els=document.querySelectorAll("[data-icon]");
+  for(var i=0;i<els.length;i++){
+    var e=els[i];
+    if(e.getAttribute("data-done"))continue;
+    e.insertAdjacentHTML("afterbegin",icon(e.getAttribute("data-icon")));
+    e.setAttribute("data-done","1");
+  }
+}
+var THEMES=[{k:"C",n:"Black and violet",ac:"#b69cff",bg:"#000000"},{k:"A",n:"Midnight teal",ac:"#a5e8d2",bg:"#10141c"},{k:"B",n:"Lamplight",ac:"#e6a23c",bg:"#15110d"},{k:"D",n:"Moss",ac:"#9bd18b",bg:"#0f1512"},{k:"E",n:"Slate blue",ac:"#7cb4ff",bg:"#0f1620"},{k:"F",n:"Library",ac:"#d9786a",bg:"#17110f"}];
+var SIZES=[{k:"S",n:"Small"},{k:"M",n:"Medium"},{k:"L",n:"Large"}];
+var appearance={theme:"C",size:"M"};
+function loadAppearance(){
+  try{var d=JSON.parse(localStorage.getItem("curio.appearance"));if(d){if(d.theme)appearance.theme=d.theme;if(d.size)appearance.size=d.size}}catch(e){}
+}
+function saveAppearance(){
+  try{localStorage.setItem("curio.appearance",JSON.stringify(appearance))}catch(e){showStorageError("Could not save appearance: "+e.message)}
+}
+function applyAppearance(){
+  var root=document.documentElement;
+  if(root&&root.setAttribute){root.setAttribute("data-theme",appearance.theme);root.setAttribute("data-size",appearance.size)}
+  var bg="#000000";
+  for(var i=0;i<THEMES.length;i++){if(THEMES[i].k===appearance.theme)bg=THEMES[i].bg}
+  var m=document.querySelector?document.querySelector("meta[name='theme-color']"):null;
+  if(m)m.setAttribute("content",bg);
+}
+function renderAppearance(){
+  var h="",i;
+  for(i=0;i<THEMES.length;i++){var t=THEMES[i];h+="<button class='chip"+(t.k===appearance.theme?" on":"")+"' onclick=\"setTheme('"+t.k+"')\"><span class='swatch' style='background:"+t.ac+"'></span>"+t.n+"</button>"}
+  var a=document.getElementById("themeChips");if(a)a.innerHTML=h;
+  h="";
+  for(i=0;i<SIZES.length;i++){h+="<button class='chip"+(SIZES[i].k===appearance.size?" on":"")+"' onclick=\"setSize('"+SIZES[i].k+"')\">"+SIZES[i].n+"</button>"}
+  var b=document.getElementById("sizeChips");if(b)b.innerHTML=h;
+}
+function setTheme(k){appearance.theme=k;saveAppearance();applyAppearance();renderAppearance()}
+function setSize(k){appearance.size=k;saveAppearance();applyAppearance();renderAppearance()}
+function toggleMore(){
+  var m=document.getElementById("moreBox");if(!m)return;
+  m.style.display=(m.style.display==="flex")?"none":"flex";
+}
+function goDeeper(i){
+  var c=pool[i];if(!c)return;
+  var p="Read this article and explain it in simple words, as if to a curious friend. Then name three related ideas worth exploring next, with one line each on how they connect. Finally, give me two questions to think about. Use only what is in the article. If you cannot open the link or are unsure about something, say so instead of guessing.\n\nTitle: "+(c.title||"")+"\nSource: "+(c.source||"")+"\nLink: "+(c.url||"")+"\nSummary from the feed: "+(c.summary||"");
+  copyText(p).then(function(ok){
+    document.getElementById("status").textContent=ok?"Go-deeper prompt copied. Paste it into Claude, then come back.":"Could not copy automatically. Your browser blocked clipboard access.";
+  });
+}
+
+/* ===================== Explore ===================== */
+var WIKI="https://en.wikipedia.org/w/api.php",WQUOTE="https://en.wikiquote.org/w/api.php";
+var TOPICS=[
+{k:"any",n:"Any"},
+{k:"biases",n:"Cognitive biases",cats:["Category:Cognitive biases"]},
+{k:"fallacies",n:"Logical fallacies",cats:["Category:Fallacies"]},
+{k:"paradoxes",n:"Paradoxes",cats:["Category:Paradoxes"]},
+{k:"experiments",n:"Thought experiments",cats:["Category:Thought experiments"]},
+{k:"daily",n:"Paradox of the day",cats:["Category:Paradoxes","Category:Thought experiments"]}
+];
+var THINKERS=["Marcus Aurelius","Seneca the Younger","Epictetus","Aristotle","Socrates","Friedrich Nietzsche","Bertrand Russell","William James","Albert Camus","Simone de Beauvoir","Hannah Arendt","Viktor Frankl","Carl Jung","Daniel Kahneman","Richard Feynman","Carl Sagan","Marie Curie","Charles Darwin","Albert Einstein","Ludwig Wittgenstein","Michel de Montaigne","Blaise Pascal","Immanuel Kant","Confucius"];
+var SCOPES=[{k:"all",n:"All"},{k:"articles",n:"Articles"},{k:"ideas",n:"Ideas and notes"},{k:"saved",n:"Saved"},{k:"favorites",n:"Favorites"}];
+var conceptState={topic:null,card:null,daily:false};
+var thoughtState={q:null};
+var exScope="all",exResults=[];
+function $(id){return document.getElementById(id)}
+function exSay(t){var e=$("exStatus");if(e)e.textContent=t}
+function wikiGet(base,params){
+  var q=[];for(var k in params)q.push(encodeURIComponent(k)+"="+encodeURIComponent(params[k]));
+  q.push("format=json");q.push("origin=*");
+  return fetchText(base+"?"+q.join("&"),true).then(function(r){
+    try{return JSON.parse(r.text)}catch(e){throw new Error("unexpected reply from the encyclopedia")}
+  });
+}
+function renderExploreChips(){
+  var h="",i;
+  for(i=0;i<SCOPES.length;i++)h+="<button class='chip"+(SCOPES[i].k===exScope?" on":"")+"' onclick=\"setScope('"+SCOPES[i].k+"')\">"+SCOPES[i].n+"</button>";
+  if($("scopeChips"))$("scopeChips").innerHTML=h;
+  h="";
+  for(i=0;i<TOPICS.length;i++)h+="<button class='chip"+(TOPICS[i].k===conceptState.topic?" on":"")+"' onclick=\"pickTopic('"+TOPICS[i].k+"')\">"+TOPICS[i].n+"</button>";
+  if($("topicChips"))$("topicChips").innerHTML=h;
+  if($("conceptStatus")&&!conceptState.card&&!$("conceptStatus").textContent)$("conceptStatus").textContent="Pick a topic to meet a concept.";
+}
+/* ---- search my stuff ---- */
+function setScope(k){exScope=k;renderExploreChips();exploreSearch()}
+function haystack(o){return ((o.title||"")+" "+(o.text||"")+" "+(o.summary||"")+" "+(o.explain||"")+" "+(o.source||"")+" "+(o.author||"")+" "+(o.tags||[]).join(" ")).toLowerCase()}
+function exploreSearch(){
+  var q=($("exQuery").value||"").trim().toLowerCase(),box=$("exResults");
+  exResults=[];
+  if(!q){box.innerHTML="<p class='muted'>Type to search everything you have collected.</p>";return}
+  var i,seen=Object.create(null);
+  if(exScope==="all"||exScope==="articles"){
+    for(i=0;i<pool.length;i++){var c=pool[i];if(c.kind!=="idea"&&haystack(c).indexOf(q)!==-1){exResults.push({type:"article",item:c});seen[itemKey(c)]=true}}
+  }
+  if(exScope==="all"||exScope==="ideas"){
+    for(i=0;i<ideas.length;i++){if(haystack(ideas[i]).indexOf(q)!==-1)exResults.push({type:"idea",item:ideas[i]})}
+  }
+  if(exScope==="all"||exScope==="saved"||exScope==="favorites"){
+    for(i=0;i<savedItems.length;i++){
+      var s=savedItems[i];
+      if(s.kind==="idea")continue;
+      if(exScope==="favorites"&&!s.favorite)continue;
+      if(exScope==="all"&&seen[itemKey(s)])continue;
+      if(haystack(s).indexOf(q)!==-1)exResults.push({type:"saved",item:s});
+    }
+  }
+  if(!exResults.length){box.innerHTML="<p class='muted'>Nothing found for “"+esc(q)+"”.</p>";return}
+  var h="<p class='muted'>"+exResults.length+" result"+(exResults.length===1?"":"s")+(exResults.length>30?" (showing the first 30)":"")+"</p>";
+  for(i=0;i<exResults.length&&i<30;i++){
+    var r=exResults[i],it=r.item;
+    if(r.type==="idea"){
+      h+="<div class='card'><div class='quote' style='font-size:17px'>“"+esc(String(it.text||"").slice(0,240))+"”</div><div class='muted'>— "+esc(it.author||"")+" · "+esc(it.source||"")+"</div></div>";
+    }else{
+      h+="<div class='card'><div class='title'>"+(it.favorite?"★ ":"")+esc(it.title||"Untitled")+"</div><div class='muted'>"+esc(it.source||"")+" · "+esc(readLabel(it))+"</div><div class='acts'><button class='act main' onclick='openResult("+i+")'>"+icon("book")+"<span>Show card</span></button>"+(it.url?"<a class='readlink' href='"+esc(it.url)+"' target='_blank'>Open ↗</a>":"")+"</div></div>";
+    }
+  }
+  box.innerHTML=h;
+}
+function openResult(n){
+  var r=exResults[n];if(!r)return;
+  var k=itemKey(r.item),idx=poolIndexByKey(k);
+  if(idx===-1){pool.push(JSON.parse(JSON.stringify(r.item)));idx=pool.length-1;persist()}
+  unskip(k);
+  showTab("discover");
+  discover(idx);
+}
+/* ---- concept cards ---- */
+function readCatCache(){try{return JSON.parse(localStorage.getItem("curio.cats"))||{}}catch(e){return {}}}
+function writeCatCache(c){try{localStorage.setItem("curio.cats",JSON.stringify(c))}catch(e){}}
+function goodTitle(t){return typeof t==="string"&&!/^(List|Lists|Index|Outline|Glossary|Timeline|Comparison|History|Portal|Template|Help|Draft) of /i.test(t)&&!/\(disambiguation\)/i.test(t)}
+function crawlCategory(root,maxDepth,maxReq){
+  var seen=Object.create(null),titles=[],queue=[{c:root,d:0}],reqs=0;
+  function next(){
+    if(!queue.length||reqs>=maxReq)return Promise.resolve(titles);
+    var q=queue.shift();
+    if(seen[q.c])return next();
+    seen[q.c]=true;reqs++;
+    return wikiGet(WIKI,{action:"query",list:"categorymembers",cmtitle:q.c,cmlimit:"500",cmnamespace:"0|14"}).then(function(j){
+      var m=(j.query&&j.query.categorymembers)||[];
+      for(var i=0;i<m.length;i++){
+        if(m[i].ns===0&&goodTitle(m[i].title))titles.push(m[i].title);
+        else if(m[i].ns===14&&q.d<maxDepth)queue.push({c:m[i].title,d:q.d+1});
+      }
+      return next();
+    });
+  }
+  return next();
+}
+function catTitles(cat){
+  var cache=readCatCache(),e=cache[cat];
+  if(e&&e.titles&&e.titles.length&&Date.now()-e.t<30*86400000)return Promise.resolve(e.titles);
+  return crawlCategory(cat,2,10).then(function(t){
+    var uniq=[],m=Object.create(null);
+    for(var i=0;i<t.length;i++){if(!m[t[i]]){m[t[i]]=true;uniq.push(t[i])}}
+    if(uniq.length){cache[cat]={t:Date.now(),titles:uniq};writeCatCache(cache)}
+    return uniq;
+  });
+}
+function recentConcepts(){try{return JSON.parse(localStorage.getItem("curio.concepts"))||[]}catch(e){return []}}
+function rememberConcept(t){
+  var r=recentConcepts();r.push(t);
+  if(r.length>150)r=r.slice(r.length-150);
+  try{localStorage.setItem("curio.concepts",JSON.stringify(r))}catch(e){}
+}
+function topicByKey(k){for(var i=0;i<TOPICS.length;i++){if(TOPICS[i].k===k)return TOPICS[i]}return null}
+function topicTitles(topic){
+  var cats=topic.cats;
+  if(topic.k==="any"){
+    var real=TOPICS.filter(function(t){return t.cats&&t.k!=="daily"});
+    cats=real[Math.floor(Math.random()*real.length)].cats;
+  }
+  return Promise.all(cats.map(function(c){return catTitles(c).catch(function(){return []})})).then(function(lists){
+    var all=[].concat.apply([],lists),uniq=[],m=Object.create(null);
+    for(var i=0;i<all.length;i++){if(!m[all[i]]){m[all[i]]=true;uniq.push(all[i])}}
+    return uniq;
+  });
+}
+function dayNumber(){var d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function conceptSummary(title){
+  return wikiGet(WIKI,{action:"query",prop:"extracts|info",exintro:"1",explaintext:"1",exsentences:"4",inprop:"url",redirects:"1",titles:title}).then(function(j){
+    var pages=(j.query&&j.query.pages)||{},id=Object.keys(pages)[0],p=pages[id];
+    if(!p||p.missing!==undefined||!p.extract||!p.extract.trim())throw new Error("no summary for "+title);
+    return {title:p.title,text:p.extract.trim(),url:p.fullurl||("https://en.wikipedia.org/wiki/"+encodeURIComponent(String(p.title).replace(/ /g,"_")))};
+  });
+}
+function pickTopic(k){conceptState.topic=k;renderExploreChips();newConcept()}
+function newConcept(){
+  var topic=topicByKey(conceptState.topic||"any"),st=$("conceptStatus"),daily=topic.k==="daily";
+  st.textContent="Finding a concept… (the first time for each topic can take a few seconds)";
+  var attempt=0;
+  function tryOne(){
+    attempt++;
+    return topicTitles(topic).then(function(titles){
+      if(!titles.length)throw new Error("could not read that topic's list from Wikipedia");
+      var title;
+      if(daily){
+        var sorted=titles.slice().sort(),n=dayNumber();
+        title=sorted[((n*2654435761)>>>0)%sorted.length];
+      }else{
+        var recent=recentConcepts(),fresh=titles.filter(function(t){return recent.indexOf(t)===-1});
+        var pool2=fresh.length?fresh:titles;
+        title=pool2[Math.floor(Math.random()*pool2.length)];
+      }
+      return conceptSummary(title);
+    }).then(function(c){
+      if(/may (also )?refer to/i.test(c.text))throw new Error("disambiguation page");
+      return c;
+    }).catch(function(e){
+      if(attempt<4&&!daily)return tryOne();
+      throw e;
+    });
+  }
+  return tryOne().then(function(c){
+    conceptState.card=c;conceptState.daily=daily;
+    if(!daily)rememberConcept(c.title);
+    st.textContent="";
+    renderConcept(c,daily?"Paradox of the day · "+new Date().toLocaleDateString(undefined,{day:"numeric",month:"long"}):topic.n==="Any"?"A concept":topic.n,daily);
+  }).catch(function(e){
+    st.textContent="Could not load a concept: "+e.message+". Check your connection and tap the topic again.";
+  });
+}
+function renderConcept(c,kicker,daily){
+  $("conceptCard").innerHTML="<div class='ed'><div class='ed-kicker'>"+esc(kicker)+"</div><div class='ed-title' style='font-size:calc(var(--t-title) - 4px)'>"+esc(c.title)+"</div><div class='ed-sum'>"+esc(c.text)+"</div><p><a class='readlink' href='"+esc(c.url)+"' target='_blank'>Open on Wikipedia ↗</a></p><hr class='rule'><div class='acts'>"
+   +(daily?actBtn("What would you answer?","pencil","copyChallenge()","main"):"")
+   +actBtn("Explain and go further","layers","copyConcept()",daily?"":"main")
+   +actBtn("Save to Ideas","bookmark","saveConcept()")
+   +(daily?"":actBtn("Another","next","newConcept()"))
+   +"</div>"+(daily?"<div class='muted'>The same one all day. Come back tomorrow for a new one.</div>":"")+"</div>";
+}
+function promptExplain(title,text,url){
+  return "Explain \""+title+"\" in simple words, as if to a curious friend. Then name three related ideas worth exploring next, with one line each on how they connect. Finally, give me two questions to think about. Stick to well-established knowledge, and tell me if you are unsure about anything.\n\nWhat I read (Wikipedia): "+text+"\nLink: "+url;
+}
+function promptChallenge(title,text,url){
+  return "Here is a paradox or thought experiment: \""+title+"\".\n\nSummary (Wikipedia): "+text+"\nLink: "+url+"\n\nDo not explain it yet. First ask me: \"What would you answer?\" and wait for my reply. After I answer, tell me what is strong and what is weak in my reasoning, then summarize the main ways thinkers have responded to it. Tell me if you are unsure about anything.";
+}
+function copyConcept(){var c=conceptState.card;if(!c)return;copyText(promptExplain(c.title,c.text,c.url)).then(function(ok){exSay(ok?"Prompt copied. Paste it into Claude to explain it and go further.":"Could not copy automatically. Your browser blocked clipboard access.")})}
+function copyChallenge(){var c=conceptState.card;if(!c)return;copyText(promptChallenge(c.title,c.text,c.url)).then(function(ok){exSay(ok?"Challenge copied. Paste it into Claude, and it will ask what you would answer.":"Could not copy automatically. Your browser blocked clipboard access.")})}
+function saveToNotebook(idea,label){
+  for(var i=0;i<ideas.length;i++){if(ideas[i].url&&ideas[i].url===idea.url){exSay("That one is already in your Ideas.");return}}
+  ideas.push(idea);persist();renderIdeas();
+  exSay(label+" saved to your Ideas notebook. It will not appear in Discover.");
+}
+function saveConcept(){
+  var c=conceptState.card;if(!c)return;
+  saveToNotebook({kind:"idea",text:c.text,source:c.title,author:"Wikipedia",explain:"",tags:["concept"],url:c.url,image:"",notebook:true},"Concept");
+}
+function lookupConcept(){
+  var q=($("lookupQ").value||"").trim(),box=$("lookupResults");
+  if(!q){box.innerHTML="";return}
+  box.innerHTML="<p class='muted'>Searching…</p>";
+  wikiGet(WIKI,{action:"query",list:"search",srsearch:q,srlimit:"5",srnamespace:"0"}).then(function(j){
+    var r=(j.query&&j.query.search)||[];
+    if(!r.length){box.innerHTML="<p class='muted'>No match. Try different words.</p>";return}
+    var h="<p class='muted'>Tap the one you mean:</p>";
+    for(var i=0;i<r.length;i++)h+="<button class='act' onclick='loadLookup("+i+")'>"+icon("search")+"<span>"+esc(r[i].title)+"</span></button><br>";
+    box.innerHTML=h;
+    conceptState.lookup=r.map(function(x){return x.title});
+  }).catch(function(e){box.innerHTML="<p class='muted'>Could not search: "+esc(e.message)+"</p>"});
+}
+function loadLookup(i){
+  var t=(conceptState.lookup||[])[i];if(!t)return;
+  $("conceptStatus").textContent="Loading “"+t+"”…";
+  conceptSummary(t).then(function(c){
+    conceptState.card=c;conceptState.daily=false;conceptState.topic=null;
+    $("conceptStatus").textContent="";
+    renderExploreChips();
+    renderConcept(c,"Look-up",false);
+    $("lookupResults").innerHTML="";
+  }).catch(function(e){$("conceptStatus").textContent="Could not load that: "+e.message});
+}
+/* ---- thinker quotes ---- */
+function cleanWiki(t){
+  return String(t).replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi,"").replace(/<ref[^>]*\/>/gi,"")
+   .replace(/\{\{[^{}]*\}\}/g,"").replace(/\{\{[^{}]*\}\}/g,"")
+   .replace(/\[\[(?:File|Image|Category):[^\]]*\]\]/gi,"")
+   .replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,"$1").replace(/\[\[([^\]]*)\]\]/g,"$1")
+   .replace(/\[https?:\/\/\S+\s+([^\]]*)\]/g,"$1").replace(/\[https?:\/\/\S+\]/g,"")
+   .replace(/'{2,}/g,"").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+}
+function parseQuotes(wt){
+  var IGN=/^(disputed|misattributed|attributed|quotes? about|about\b|external links|see also|references|sources|notes|further reading|bibliography|incorrectly|dubious|unsourced)/i;
+  var lines=String(wt).split("\n"),out=[],ignLevel=0,last=-1;
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i],h=line.match(/^(={2,6})\s*(.*?)\s*\1\s*$/);
+    if(h){
+      var lvl=h[1].length,name=cleanWiki(h[2]);
+      if(ignLevel&&lvl<=ignLevel)ignLevel=0;
+      if(!ignLevel&&IGN.test(name))ignLevel=lvl;
+      last=-1;continue;
+    }
+    if(ignLevel)continue;
+    var m=line.match(/^\*(?!\*)\s*(.+)$/);
+    if(m){
+      var q=cleanWiki(m[1]);
+      if(q.length>=30&&q.length<=420){out.push({text:q,src:""});last=out.length-1}else last=-1;
+      continue;
+    }
+    var m2=line.match(/^\*\*(?!\*)\s*(.+)$/);
+    if(m2&&last>-1&&!out[last].src){
+      var src=cleanWiki(m2[1]);
+      if(src.length>0&&src.length<=160)out[last].src=src;
+    }
+  }
+  return out;
+}
+function hashStr(t){var h=0;for(var i=0;i<t.length;i++){h=((h<<5)-h+t.charCodeAt(i))|0}return (h>>>0).toString(36)}
+function newThought(){
+  var box=$("thoughtCard"),attempts=0;
+  box.innerHTML="<p class='muted'>Finding a thought…</p>";
+  function tryOne(){
+    attempts++;
+    var name=THINKERS[Math.floor(Math.random()*THINKERS.length)];
+    return wikiGet(WQUOTE,{action:"parse",page:name,prop:"wikitext",redirects:"1"}).then(function(j){
+      var wt=j.parse&&j.parse.wikitext;
+      if(wt&&typeof wt==="object")wt=wt["*"];
+      if(!wt)throw new Error("no page");
+      var qs=parseQuotes(wt);
+      if(!qs.length)throw new Error("no usable quotes");
+      var q=qs[Math.floor(Math.random()*qs.length)];
+      return {name:(j.parse.title||name),text:q.text,src:q.src};
+    }).catch(function(e){
+      if(attempts<6)return tryOne();
+      throw e;
+    });
+  }
+  tryOne().then(function(q){
+    thoughtState.q=q;renderThought(q);
+  }).catch(function(e){
+    box.innerHTML="<p class='muted'>Could not load a thought: "+esc(e.message)+". Check your connection and try again.</p>";
+  });
+}
+function quoteUrl(q){return "https://en.wikiquote.org/wiki/"+encodeURIComponent(String(q.name).replace(/ /g,"_"))}
+function renderThought(q){
+  $("thoughtCard").innerHTML="<div class='ed'><div class='ed-kicker'>"+esc(q.name)+"</div><div class='quote'>“"+esc(q.text)+"”</div><div class='muted'>"+(q.src?esc(q.src)+" · ":"")+"<a href='"+esc(quoteUrl(q))+"' target='_blank'>Wikiquote ↗</a></div><hr class='rule'><div class='acts'>"
+   +actBtn("Explain this quote","layers","copyQuote()","main")
+   +actBtn("Who is this?","user","whoIsThis()")
+   +actBtn("Save to Ideas","bookmark","saveQuote()")
+   +actBtn("Another","next","newThought()")
+   +"</div><div id='whoBox'></div></div>";
+}
+function copyQuote(){
+  var q=thoughtState.q;if(!q)return;
+  var p="Here is a quote attributed to "+q.name+": \""+q.text+"\"\n(Source: Wikiquote, "+quoteUrl(q)+(q.src?"; "+q.src:"")+")\n\nExplain what it means in simple words, in what context it was probably said or written, and give one everyday example. Then give me two questions to think about. If you are not sure the quote is authentic, or not sure about its context, say so instead of guessing.";
+  copyText(p).then(function(ok){exSay(ok?"Prompt copied. Paste it into Claude to explain the quote.":"Could not copy automatically. Your browser blocked clipboard access.")});
+}
+function whoIsThis(){
+  var q=thoughtState.q,box=$("whoBox");if(!q||!box)return;
+  box.innerHTML="<p class='muted'>Looking them up…</p>";
+  conceptSummary(q.name).then(function(c){
+    box.innerHTML="<p class='ed-sum'>"+esc(c.text)+"</p><p><a class='readlink' href='"+esc(c.url)+"' target='_blank'>Open on Wikipedia ↗</a></p>";
+  }).catch(function(e){box.innerHTML="<p class='muted'>Could not look them up: "+esc(e.message)+"</p>"});
+}
+function saveQuote(){
+  var q=thoughtState.q;if(!q)return;
+  saveToNotebook({kind:"idea",text:q.text,source:q.src||"Wikiquote",author:q.name,explain:"",tags:["quote"],url:quoteUrl(q)+"#q-"+hashStr(q.text),image:"",notebook:true},"Quote");
+}
 function loadProxy(){
   try{var v=localStorage.getItem("curio.proxy");if(v){ownProxy=v;var el=document.getElementById("proxyUrl");if(el)el.value=v}}catch(e){showStorageError("Could not read proxy setting: "+e.message)}
 }
@@ -517,7 +949,7 @@ load();loadSeen();trimPool();purgeTakeawaysFromPool();loadProxy();applyStarterFe
 function allFeeds(){return BUILTIN_FEEDS.concat(customFeeds)}
 function addToPool(item,deferPersist){
   if(!item)return false;
-  if(item.kind==="idea"&&(item.tags||[]).indexOf("takeaway")!==-1)return false;
+  if(notebookOnly(item))return false;
   var key=item.url||("idea:"+item.text);
   if(hiddenIds.indexOf(key)!==-1)return false;
   for(var i=0;i<pool.length;i++){
@@ -623,10 +1055,11 @@ function autoRefresh(needsMore){
   return true;
 }
 function showTab(id){
-var tabs=["discover","feeds","find","ideas","add"];
+var tabs=["discover","feeds","explore","ideas","add"];
 for(var i=0;i<tabs.length;i++){document.getElementById("tab-"+tabs[i]).style.display=(tabs[i]===id)?"block":"none";
 document.getElementById("nav-"+tabs[i]).classList.toggle("active",tabs[i]===id)}
 if(id==="add")renderHandAdded();
+if(id==="explore")renderExploreChips();
 }
 function discover(preferredIndex){
 renderBackupInfo();
@@ -653,13 +1086,18 @@ if(!window.curioActionMessage){
 }
 var tags=itemTags(c);var tagHtml="";
 for(var j=0;j<tags.length;j++)tagHtml+="<span class='pill'>"+esc(tags[j])+"</span>";
-var html="<div class='card'>";
+var isIdea=c.kind==="idea";
+var html="<div class='ed'>";
 var safeImageUrl=safeImage(c.image);
-if(safeImageUrl){html+="<img src='"+esc(safeImageUrl)+"' alt='' style='width:100%;border-radius:14px;margin-bottom:12px' onerror='this.style.display=\"none\"'>"}
-if(c.kind==="idea"){html+="<div class='quote'>“"+esc(c.text)+"”</div><p class='muted'>— "+esc(c.author)+" · "+esc(c.source)+"</p>"+(c.explain?"<p>"+esc(c.explain)+"</p>":"")}
-else{html+="<div class='title'>"+esc(c.title)+"</div><p class='muted'>"+esc(c.summary)+"</p><p class='muted'>Source: "+esc(c.source)+" · "+esc(readLabel(c))+"</p><p><a href='"+esc(c.url)+"' target='_blank' onclick='showTakeaway()'>Open original ↗</a></p>"}
-html+="<div>"+tagHtml+"</div>";
-html+="<button class='small ghost' onclick='goBack()'>← Back</button><button class='small' onclick='likeItem("+i+")'>♡ More like this</button><button class='small' onclick='saveItem("+i+")'>＋ Save</button><button class='small ghost' onclick='dislikeItem("+i+")'>－ Less like this</button><button class='small ghost' onclick='skipItem("+i+")'>Skip →</button><button class='small ghost' onclick='hideItem("+i+")'>Hide ✕</button>"+(c.kind!=="idea"?"<button class='small ghost' onclick='toggleFavorite("+i+")'>"+(isFavorite(c)?"★ Favorited":"☆ Favorite")+"</button><button class='small ghost' onclick='copyExplain("+i+")'>🧠 Copy explain prompt</button><button class='small' onclick='showTakeaway()'>✍️ Note a takeaway</button>":"")+"<div id='takeawayBox' style='display:none;margin-top:10px'><textarea id='takeawayText' placeholder='One line: what did you learn, or what do you want to remember?'></textarea><button class='small' onclick='saveTakeaway("+i+")'>Save to Ideas</button></div></div>";
+if(safeImageUrl){html+="<img class='ed-img' src='"+esc(safeImageUrl)+"' alt='' onerror='this.style.display=\"none\"'>"}
+if(isIdea){html+="<div class='ed-kicker'>From your notebook</div><div class='quote'>“"+esc(c.text)+"”</div><p class='muted'>— "+esc(c.author)+" · "+esc(c.source)+"</p>"+(c.explain?"<p class='ed-sum'>"+esc(c.explain)+"</p>":"")}
+else{html+="<div class='ed-kicker'><span>"+esc(c.source)+"</span><span>·</span>"+icon("clock")+"<span>"+esc(readLabel(c))+"</span></div><div class='ed-title'>"+esc(c.title)+"</div><div class='ed-sum'>"+esc(c.summary)+"</div><p><a class='readlink' href='"+esc(c.url)+"' target='_blank' onclick='showTakeaway()'>Read original ↗</a></p>"}
+html+="<div>"+tagHtml+"</div><hr class='rule'>";
+var fav=!isIdea&&isFavorite(c);
+html+="<div class='acts'>"+actBtn("Back","back","goBack()")+(isIdea?"":actBtn(fav?"Favorited":"Favorite","star","toggleFavorite("+i+")",fav?"on":""))+actBtn("Save","bookmark","saveItem("+i+")")+actBtn("Next","next","skipItem("+i+")","main")+"</div>";
+html+="<div class='acts'>"+(isIdea?"":actBtn("Takeaway","pencil","showTakeaway()")+actBtn("Go deeper","layers","goDeeper("+i+")"))+actBtn("More","dots","toggleMore()")+"</div>";
+html+="<div id='moreBox' class='acts moreBox'>"+actBtn("More like this","heart","likeItem("+i+")")+actBtn("Less like this","down","dislikeItem("+i+")")+actBtn("Hide","x","hideItem("+i+")")+"</div>";
+html+="<div id='takeawayBox' style='display:none;margin-top:10px'><textarea id='takeawayText' placeholder='One line: what did you learn, or what do you want to remember?'></textarea><button class='small' onclick='saveTakeaway("+i+")'>Save to Ideas</button></div></div>";
 document.getElementById("card").innerHTML=html;
 }
 function copyText(t){
@@ -668,13 +1106,6 @@ function copyText(t){
 }
 function fallbackCopy(t){
   try{var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();var ok=document.execCommand("copy");document.body.removeChild(ta);return ok}catch(e){return false}
-}
-function copyExplain(i){
-  var c=pool[i];if(!c)return;
-  var p="Read this article and explain it at three levels: like I am 12, like an educated adult, and like an expert. Add one analogy and one common misconception. Use only what is in the article. If you cannot open the link or are unsure about something, say so instead of guessing.\n\nTitle: "+(c.title||"")+"\nSource: "+(c.source||"")+"\nLink: "+(c.url||"")+"\nSummary from the feed: "+(c.summary||"");
-  copyText(p).then(function(ok){
-    document.getElementById("status").textContent=ok?"Explain prompt copied. Paste it into Claude (or any assistant), then come back.":"Could not copy automatically. Your browser blocked clipboard access.";
-  });
 }
 function pickAnother(excludeIndex){
   if(pool.length<=1){discover();return}
@@ -983,32 +1414,7 @@ function addSuggested(i){
 var s=SUGGESTED[i];customFeeds.push({name:s.name,url:s.url});persist();renderFeeds();renderSuggested();
 document.getElementById("feedStatus").textContent="Added "+esc(s.name)+". Tap “Refresh this feed” to load articles into Discover.";
 }
-var findResults=[];
-function renderFindResults(){
-var html="";
-for(var i=0;i<findResults.length;i++){html+="<div class='card'><div class='title'>"+esc(findResults[i].title)+"</div><p class='muted'>"+esc(findResults[i].summary)+"</p><p><a href='"+esc(findResults[i].url)+"' target='_blank'>Open ↗</a></p></div>"}
-document.getElementById("findResults").innerHTML=html||"<p class='muted'>No results yet.</p>";
-}
-function searchBooks(){
-var q=document.getElementById("findQuery").value.trim();
-if(!q){document.getElementById("findStatus").textContent="Enter a search term.";return}
-document.getElementById("findStatus").textContent="Searching Open Library…";
-fetchText("https://openlibrary.org/search.json?q="+encodeURIComponent(q)+"&limit=5",false).then(function(result){
-var d=JSON.parse(result.text);
-findResults=(d.docs||[]).map(function(b){return{title:b.title,url:"https://openlibrary.org"+b.key,summary:(b.author_name||[]).join(", ")||"Open Library",source:"Open Library"}});
-renderFindResults();document.getElementById("findStatus").textContent="Open Library: "+findResults.length+" results.";
-}).catch(function(e){document.getElementById("findStatus").textContent="Open Library search unavailable: "+esc(e.message)});
-}
-function searchArchive(){
-var q=document.getElementById("findQuery").value.trim();
-if(!q){document.getElementById("findStatus").textContent="Enter a search term.";return}
-document.getElementById("findStatus").textContent="Searching Internet Archive…";
-fetchText("https://archive.org/advancedsearch.php?q="+encodeURIComponent(q)+"&fl[]=identifier&fl[]=title&rows=5&output=json",true).then(function(result){
-var d=JSON.parse(result.text);
-findResults=((d.response||{}).docs||[]).map(function(b){return{title:b.title||b.identifier,url:"https://archive.org/details/"+encodeURIComponent(b.identifier),summary:"Check rights and availability on the item page.",source:"Internet Archive"}});
-renderFindResults();document.getElementById("findStatus").textContent="Internet Archive: "+findResults.length+" results.";
-}).catch(function(e){document.getElementById("findStatus").textContent="Internet Archive search unavailable: "+esc(e.message)});
-}
+
 function saveIdea(){
 var text=document.getElementById("ideaText").value.trim();
 if(!text){document.getElementById("ideaStatus").textContent="Add a quote or idea first.";return}
@@ -1223,7 +1629,7 @@ function importData(event){
 
   reader.readAsText(file);
 }window.addEventListener("error",function(event){var banner=document.getElementById("errorBanner");if(banner){banner.style.display="block";banner.textContent="Script error: "+(event.message||"Unknown error")+" (line "+(event.lineno||"?")+")"}});
-renderFeeds();renderSuggested();renderIdeas();renderHandAdded();renderBackupInfo();if(window.curioStarterMsg)document.getElementById("feedStatus").textContent=window.curioStarterMsg;showTab("discover");
+renderFeeds();renderSuggested();loadAppearance();applyAppearance();renderAppearance();renderExploreChips();decorateIcons();renderIdeas();renderHandAdded();renderBackupInfo();if(window.curioStarterMsg)document.getElementById("feedStatus").textContent=window.curioStarterMsg;showTab("discover");
 
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register("sw.js").catch(function(e){console.log("Service worker not registered",e)})}
 </script></body></html>
