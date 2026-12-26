@@ -24,13 +24,13 @@ nav button.active{color:#a5e8d2;background:#1b2230}
 <div id="tab-find" style="display:none"><div class="eyebrow">Find</div><div id="findStatus">Enter a search term below.</div><input id="findQuery" placeholder="e.g. Stoicism, quantum physics, Jane Austen"><button onclick="searchBooks()">📚 Search Open Library</button><button class="ghost" onclick="searchArchive()">🏛️ Search Internet Archive</button><div id="findResults"></div></div>
 <div id="tab-ideas" style="display:none"><div class="eyebrow">Ideas</div><div id="ideaStatus">No ideas saved yet.</div><label>Short quote or your own idea<textarea id="ideaText"></textarea></label><label>Book / article<input id="ideaSource"></label><label>Author<input id="ideaAuthor"></label><label>Your explanation<textarea id="ideaExplain" placeholder="What does this mean to you?"></textarea></label><label>Tags<input id="ideaTags" placeholder="philosophy, learning"></label><label>Source URL<input id="ideaUrl" type="url"></label><label>Image URL (optional)<input id="ideaImage" type="url"></label><button onclick="saveIdea()">Keep this thought</button><div id="ideaList"></div><div style="margin-top:20px" class="eyebrow">Saved articles</div><div id="savedList"></div></div>
 
-<div id="tab-add" style="display:none"><div class="eyebrow">Add link</div><div id="manualStatus">Paste a link and Curio will read the title for you. Then tap Add to Discover.</div><label>Link (paste it here)<input id="manualUrl" type="url" onchange="autoFill()"></label><button class="ghost" onclick="autoFill()">🔎 Fetch title from link</button><label>Title (filled in for you, you can edit it)<input id="manualTitle"></label><label>Summary / why it interests you<textarea id="manualSummary"></textarea></label><label>Tags (comma separated)<input id="manualTags" placeholder="science, philosophy"></label><label>Image URL (optional)<input id="manualImage" type="url"></label><button onclick="addManual()">Add to Discover</button></div>
+<div id="tab-add" style="display:none"><div class="eyebrow">Add link</div><div id="manualStatus">Paste a link and Curio will read the title for you. Then tap Add to Discover.</div><label>Link (paste it here)<input id="manualUrl" type="url" onchange="autoFill()"></label><button class="ghost" onclick="autoFill()">🔎 Fetch title from link</button><label>Title (filled in for you, you can edit it)<input id="manualTitle"></label><label>Summary / why it interests you<textarea id="manualSummary"></textarea></label><label>Tags (comma separated)<input id="manualTags" placeholder="science, philosophy"></label><label>Image URL (optional)<input id="manualImage" type="url"></label><button onclick="addManual()">Add to Discover</button><div style="margin-top:24px" class="eyebrow">Added by hand</div><div class="muted" style="font-size:13px">Links you added with this tab, or from the Find tab. Delete any you do not want in Discover.</div><div id="handList"></div></div>
 <nav><button id="nav-discover" onclick="showTab('discover')">Discover</button><button id="nav-feeds" onclick="showTab('feeds')">Feeds</button><button id="nav-find" onclick="showTab('find')">Find</button><button id="nav-ideas" onclick="showTab('ideas')">Ideas</button><button id="nav-add" onclick="showTab('add')">Add</button></nav>
 <div style="margin-top:24px" class="eyebrow">Backup</div><div id="backupInfo" class="muted" style="font-size:13px;margin:6px 0"></div>
 <button class="ghost" onclick="exportData()">⬇️ Export backup (JSON)</button>
 <button class="ghost" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
 <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
-<div class="muted" style="font-size:12px;margin:10px 0">Curio version 33</div>
+<div class="muted" style="font-size:12px;margin:10px 0">Curio version 34</div>
 <script>
 "use strict";
 var DATA={"feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
@@ -155,7 +155,7 @@ function loadRevisit(){
   try{var d=JSON.parse(localStorage.getItem("curio.revisit"));if(d&&typeof d==="object")revisitLog=d}catch(e){showStorageError("Could not read revisit history: "+e.message)}
 }
 function recordRevisit(c){
-  if(!c||c.kind!=="idea")return;
+  if(!c||!(resurfaces(c)||isFavorite(c)))return;
   revisitLog[itemKey(c)]=Date.now();
   var keys=Object.keys(revisitLog);
   if(keys.length>500){keys.sort(function(a,b){return revisitLog[a]-revisitLog[b]});for(var i=0;i<keys.length-500;i++)delete revisitLog[keys[i]]}
@@ -166,18 +166,35 @@ function pickRevisit(excludeIndex){
   if(filterSrc||filterQ||filterMins)return -1;
   sinceRevisit++;
   if(sinceRevisit<5||Math.random()>0.35)return -1;
-  var now=Date.now(),best=-1,bestT=Infinity;
-  for(var i=0;i<pool.length;i++){
+  var now=Date.now(),cands=[],i,k,t;
+  for(i=0;i<pool.length;i++){
     var c=pool[i];
-    if(c.kind!=="idea"||i===excludeIndex)continue;
-    var k=itemKey(c);
+    if(i===excludeIndex||!(resurfaces(c)||isFavorite(c)))continue;
+    k=itemKey(c);
     if(skippedIds.indexOf(k)!==-1||hiddenIds.indexOf(k)!==-1)continue;
-    var t=revisitLog[k]||0;
-    if(now-t<REVISIT_GAP_MS)continue;
-    if(t<bestT){bestT=t;best=i}
+    cands.push({k:k,idx:i,item:null});
   }
-  if(best!==-1){sinceRevisit=0;window.curioRevisitIndex=best}
-  return best;
+  for(i=0;i<savedItems.length;i++){
+    var f=savedItems[i];
+    if(f.kind==="idea"||!f.favorite)continue;
+    k=itemKey(f);
+    if(skippedIds.indexOf(k)!==-1||hiddenIds.indexOf(k)!==-1)continue;
+    var at=poolIndexByKey(k);
+    if(at!==-1){continue}
+    cands.push({k:k,idx:-1,item:f});
+  }
+  var best=null,bestT=Infinity;
+  for(i=0;i<cands.length;i++){
+    t=revisitLog[cands[i].k]||0;
+    if(now-t<REVISIT_GAP_MS)continue;
+    if(t<bestT){bestT=t;best=cands[i]}
+  }
+  if(!best)return -1;
+  var idx=best.idx;
+  if(idx===-1){pool.push(JSON.parse(JSON.stringify(best.item)));idx=pool.length-1}
+  if(idx===excludeIndex)return -1;
+  sinceRevisit=0;window.curioRevisitIndex=idx;
+  return idx;
 }
 function showTakeaway(){
   var b=document.getElementById("takeawayBox");
@@ -189,11 +206,11 @@ function saveTakeaway(i){
   var t=document.getElementById("takeawayText").value.trim();
   if(!t){st.textContent="Write one line first, even a few words.";return}
   var idea={kind:"idea",text:t,source:c.title||"",author:c.source||"",explain:"",tags:(c.tags||[]).concat(["takeaway"]),url:(c.url?c.url+"#takeaway-"+Date.now().toString(36):""),image:""};
-  ideas.push(idea);addToPool(idea);persist();
+  ideas.push(idea);persist();
   document.getElementById("takeawayText").value="";
   document.getElementById("takeawayBox").style.display="none";
   renderIdeas();
-  st.textContent="Takeaway saved to Ideas. It will come back later as a reminder. Total ideas: "+ideas.length+".";
+  st.textContent="Takeaway saved in your Ideas notebook. It will not appear in Discover. Total ideas: "+ideas.length+".";
 }
 var archiveState={};var olderBusy=false;
 function loadArchiveState(){
@@ -390,6 +407,100 @@ function cleanOrphans(){
   st.textContent="Removed "+total+" articles from feeds you no longer follow.";
   poolChangedNotice("Your pool was cleaned. Tap Surprise me for a fresh card.");
 }
+function purgeTakeawaysFromPool(){
+  pool=pool.filter(function(c){return !(c.kind==="idea"&&(c.tags||[]).indexOf("takeaway")!==-1)});
+}
+function resurfaces(c){
+  return c&&c.kind==="idea"&&c.resurface!==false&&(c.tags||[]).indexOf("takeaway")===-1;
+}
+function savedIndexByKey(k){for(var i=0;i<savedItems.length;i++){if(itemKey(savedItems[i])===k)return i}return -1}
+function isFavorite(c){
+  var i=savedIndexByKey(itemKey(c));
+  return i!==-1&&savedItems[i].favorite===true;
+}
+function toggleFavorite(i){
+  var c=pool[i];if(!c)return;
+  var k=itemKey(c),si=savedIndexByKey(k);
+  if(si===-1){
+    var copy=JSON.parse(JSON.stringify(c));copy.favorite=true;savedItems.push(copy);
+    window.curioActionMessage="★ Marked as a favorite. It will come back in Discover now and then.";
+  }else if(savedItems[si].favorite===true){
+    savedItems[si].favorite=false;
+    window.curioActionMessage="Removed from favorites. It stays in Saved.";
+  }else{
+    savedItems[si].favorite=true;
+    window.curioActionMessage="★ Marked as a favorite. It will come back in Discover now and then.";
+  }
+  persist();renderIdeas();
+  discover(i);
+}
+function toggleSavedFavorite(k){
+  var s=savedItems[k];if(!s||s.kind==="idea")return;
+  s.favorite=!s.favorite;
+  persist();renderIdeas();
+}
+function isHandAdded(c,names){
+  if(!c||c.kind==="idea")return false;
+  var src=c.source||"";
+  if(!src||names[src])return false;
+  return src==="Open Library"||src==="Internet Archive"||/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(src);
+}
+var handKeys=[];
+function renderHandAdded(){
+  var el=document.getElementById("handList");if(!el)return;
+  var names=feedNameSet(),h="",list=[];
+  handKeys=[];
+  for(var i=0;i<pool.length;i++){if(isHandAdded(pool[i],names)){list.push(pool[i]);handKeys.push(itemKey(pool[i]))}}
+  if(!list.length){el.innerHTML="<p class='muted'>Nothing added by hand.</p>";return}
+  h="<button class='small ghost' onclick='deleteAllHand()'>🗑 Delete all ("+list.length+")</button>";
+  for(var j=0;j<list.length;j++){
+    h+="<div class='card'><div class='title'>"+esc(list[j].title||"Untitled")+"</div><p class='muted'>"+esc(list[j].source)+"</p><button class='small ghost' onclick='deleteHand("+j+")'>🗑 Delete</button></div>";
+  }
+  el.innerHTML=h;
+}
+function deleteEverywhere(keys,message){
+  var names=feedNameSet(),kmap=Object.create(null),all=pool.concat(savedItems),i;
+  for(i=0;i<keys.length;i++)kmap[keys[i]]=true;
+  for(i=0;i<all.length;i++){
+    var c=all[i];
+    if(kmap[itemKey(c)]&&c.kind!=="idea"&&names[c.source]&&hiddenIds.indexOf(itemKey(c))===-1)hiddenIds.push(itemKey(c));
+  }
+  pool=pool.filter(function(c){return c.kind==="idea"||!kmap[itemKey(c)]});
+  savedItems=savedItems.filter(function(s){return !kmap[itemKey(s)]});
+  persist();renderIdeas();renderHandAdded();
+  poolChangedNotice(message||"Deleted. Tap Surprise me for a fresh card.");
+}
+function deleteSaved(k){
+  var s=savedItems[k];if(!s)return;
+  if(!confirm("Delete this saved item"+(s.kind!=="idea"?" and remove it from Discover too":"")+"?\n\n"+String(s.title||s.text||"").slice(0,120)))return;
+  deleteEverywhere([itemKey(s)],"Saved item deleted. Tap Surprise me for a fresh card.");
+}
+function deleteAllSaved(){
+  if(!savedItems.length)return;
+  if(!confirm("Delete all "+savedItems.length+" saved items and remove their articles from Discover?\n\nYour Ideas are not touched."))return;
+  deleteEverywhere(savedItems.map(itemKey),"All saved items deleted. Tap Surprise me for a fresh card.");
+}
+function deleteHand(n){
+  var k=handKeys[n];if(!k)return;
+  var c=pool[poolIndexByKey(k)];
+  if(!confirm("Delete this item?\n\n"+String((c&&c.title)||k).slice(0,120)))return;
+  deleteEverywhere([k],"Item deleted. Tap Surprise me for a fresh card.");
+}
+function deleteAllHand(){
+  if(!handKeys.length)return;
+  if(!confirm("Delete all "+handKeys.length+" items you added by hand? They will also be removed from Saved."))return;
+  deleteEverywhere(handKeys.slice(),"Hand-added items deleted. Tap Surprise me for a fresh card.");
+}
+function deleteIdea(i){
+  var x=ideas[i];if(!x)return;
+  if(!confirm("Delete this idea for good?\n\n"+String(x.text||"").slice(0,120)))return;
+  var k=itemKey(x);
+  ideas.splice(i,1);
+  pool=pool.filter(function(c){return !(c.kind==="idea"&&itemKey(c)===k)});
+  savedItems=savedItems.filter(function(s){return !(s.kind==="idea"&&itemKey(s)===k)});
+  persist();renderIdeas();
+  poolChangedNotice("Idea deleted. Tap Surprise me for a fresh card.");
+}
 function loadProxy(){
   try{var v=localStorage.getItem("curio.proxy");if(v){ownProxy=v;var el=document.getElementById("proxyUrl");if(el)el.value=v}}catch(e){showStorageError("Could not read proxy setting: "+e.message)}
 }
@@ -402,10 +513,11 @@ function saveProxy(){
   try{if(v)localStorage.setItem("curio.proxy",v);else localStorage.removeItem("curio.proxy")}catch(e){showStorageError("Could not save proxy setting: "+e.message)}
   st.textContent=v?"Saved. Curio will try this proxy before the public ones.":"Cleared. Using public proxies.";
 }
-load();loadSeen();trimPool();loadProxy();applyStarterFeeds();loadRevisit();loadArchiveState();loadRecent();
+load();loadSeen();trimPool();purgeTakeawaysFromPool();loadProxy();applyStarterFeeds();loadRevisit();loadArchiveState();loadRecent();
 function allFeeds(){return BUILTIN_FEEDS.concat(customFeeds)}
 function addToPool(item,deferPersist){
   if(!item)return false;
+  if(item.kind==="idea"&&(item.tags||[]).indexOf("takeaway")!==-1)return false;
   var key=item.url||("idea:"+item.text);
   if(hiddenIds.indexOf(key)!==-1)return false;
   for(var i=0;i<pool.length;i++){
@@ -493,7 +605,7 @@ function markSeen(c){
   persistSeen();
 }
 function poolInfo(i){
-  return (window.curioRevisitIndex===i&&i>=0?"↺ Revisiting one of your ideas. ":"")+"Unseen: "+unseenCount()+" of "+pool.length+"."+(window.curioRepeat?" You have seen everything here, so this is a repeat while more loads.":"");
+  return (window.curioRevisitIndex===i&&i>=0?(pool[i]&&pool[i].kind==="idea"?"↺ Revisiting one of your ideas. ":"↺ Revisiting one of your favorites. "):"")+"Unseen: "+unseenCount()+" of "+pool.length+"."+(window.curioRepeat?" You have seen everything here, so this is a repeat while more loads.":"");
 }
 function autoRefresh(needsMore){
   if(autoRefreshing)return false;
@@ -514,6 +626,7 @@ function showTab(id){
 var tabs=["discover","feeds","find","ideas","add"];
 for(var i=0;i<tabs.length;i++){document.getElementById("tab-"+tabs[i]).style.display=(tabs[i]===id)?"block":"none";
 document.getElementById("nav-"+tabs[i]).classList.toggle("active",tabs[i]===id)}
+if(id==="add")renderHandAdded();
 }
 function discover(preferredIndex){
 renderBackupInfo();
@@ -546,7 +659,7 @@ if(safeImageUrl){html+="<img src='"+esc(safeImageUrl)+"' alt='' style='width:100
 if(c.kind==="idea"){html+="<div class='quote'>“"+esc(c.text)+"”</div><p class='muted'>— "+esc(c.author)+" · "+esc(c.source)+"</p>"+(c.explain?"<p>"+esc(c.explain)+"</p>":"")}
 else{html+="<div class='title'>"+esc(c.title)+"</div><p class='muted'>"+esc(c.summary)+"</p><p class='muted'>Source: "+esc(c.source)+" · "+esc(readLabel(c))+"</p><p><a href='"+esc(c.url)+"' target='_blank' onclick='showTakeaway()'>Open original ↗</a></p>"}
 html+="<div>"+tagHtml+"</div>";
-html+="<button class='small ghost' onclick='goBack()'>← Back</button><button class='small' onclick='likeItem("+i+")'>♡ More like this</button><button class='small' onclick='saveItem("+i+")'>＋ Save</button><button class='small ghost' onclick='dislikeItem("+i+")'>－ Less like this</button><button class='small ghost' onclick='skipItem("+i+")'>Skip →</button><button class='small ghost' onclick='hideItem("+i+")'>Hide ✕</button>"+(c.kind!=="idea"?"<button class='small ghost' onclick='copyExplain("+i+")'>🧠 Copy explain prompt</button><button class='small' onclick='showTakeaway()'>✍️ Note a takeaway</button>":"")+"<div id='takeawayBox' style='display:none;margin-top:10px'><textarea id='takeawayText' placeholder='One line: what did you learn, or what do you want to remember?'></textarea><button class='small' onclick='saveTakeaway("+i+")'>Save to Ideas</button></div></div>";
+html+="<button class='small ghost' onclick='goBack()'>← Back</button><button class='small' onclick='likeItem("+i+")'>♡ More like this</button><button class='small' onclick='saveItem("+i+")'>＋ Save</button><button class='small ghost' onclick='dislikeItem("+i+")'>－ Less like this</button><button class='small ghost' onclick='skipItem("+i+")'>Skip →</button><button class='small ghost' onclick='hideItem("+i+")'>Hide ✕</button>"+(c.kind!=="idea"?"<button class='small ghost' onclick='toggleFavorite("+i+")'>"+(isFavorite(c)?"★ Favorited":"☆ Favorite")+"</button><button class='small ghost' onclick='copyExplain("+i+")'>🧠 Copy explain prompt</button><button class='small' onclick='showTakeaway()'>✍️ Note a takeaway</button>":"")+"<div id='takeawayBox' style='display:none;margin-top:10px'><textarea id='takeawayText' placeholder='One line: what did you learn, or what do you want to remember?'></textarea><button class='small' onclick='saveTakeaway("+i+")'>Save to Ideas</button></div></div>";
 document.getElementById("card").innerHTML=html;
 }
 function copyText(t){
@@ -914,9 +1027,9 @@ function normalizeTags(value){
 function renderIdeas(){
 var html="";
 for(var i=0;i<ideas.length;i++){var x=ideas[i];var ideaTags=normalizeTags(x.tags);var ideaImageUrl=safeImage(x.image);
-html+="<div class='card'>"+(ideaImageUrl?"<img src='"+esc(ideaImageUrl)+"' alt='' style='width:100%;border-radius:14px;margin-bottom:12px' onerror='this.style.display=\"none\"'>":"")+"<div class='quote'>“"+esc(x.text)+"”</div><p class='muted'>— "+esc(x.author)+" · "+esc(x.source)+"</p>"+(x.explain?"<p>"+esc(x.explain)+"</p>":"")+(ideaTags.length?"<p class='muted'>Tags: "+esc(ideaTags.join(", "))+"</p>":"")+(x.url?"<p><a href='"+esc(x.url)+"' target='_blank'>Source ↗</a></p>":"")+"</div>"}document.getElementById("ideaList").innerHTML=html||"<p class='muted'>No ideas yet.</p>";
-var sh="";
-for(var k=0;k<savedItems.length;k++){var s=savedItems[k];sh+="<div class='card'><div class='title'>"+esc(s.title||"Saved idea")+"</div><p class='muted'>"+esc(s.summary||"")+"</p><p><a href='"+esc(s.url)+"' target='_blank'>Open ↗</a></p></div>"}
+html+="<div class='card'>"+(ideaImageUrl?"<img src='"+esc(ideaImageUrl)+"' alt='' style='width:100%;border-radius:14px;margin-bottom:12px' onerror='this.style.display=\"none\"'>":"")+"<div class='quote'>“"+esc(x.text)+"”</div><p class='muted'>— "+esc(x.author)+" · "+esc(x.source)+"</p>"+(x.explain?"<p>"+esc(x.explain)+"</p>":"")+(ideaTags.length?"<p class='muted'>Tags: "+esc(ideaTags.join(", "))+"</p>":"")+(x.url?"<p><a href='"+esc(x.url)+"' target='_blank'>Source ↗</a></p>":"")+"<button class='small ghost' onclick='deleteIdea("+i+")'>🗑 Delete</button></div>"}document.getElementById("ideaList").innerHTML=html||"<p class='muted'>No ideas yet.</p>";
+var sh=savedItems.length?"<button class='small ghost' onclick='deleteAllSaved()'>🗑 Delete all saved ("+savedItems.length+")</button>":"";
+for(var k=0;k<savedItems.length;k++){var s=savedItems[k];sh+="<div class='card'><div class='title'>"+(s.favorite?"★ ":"")+esc(s.title||"Saved idea")+"</div><p class='muted'>"+esc(s.summary||"")+"</p>"+(s.url?"<p><a href='"+esc(s.url)+"' target='_blank'>Open ↗</a></p>":"")+(s.kind!=="idea"?"<button class='small ghost' onclick='toggleSavedFavorite("+k+")'>"+(s.favorite?"★ Favorite (tap to undo)":"☆ Make favorite")+"</button>":"")+"<button class='small ghost' onclick='deleteSaved("+k+")'>🗑 Delete</button></div>"}
 document.getElementById("savedList").innerHTML=sh||"<p class='muted'>No saved articles yet.</p>";
 }
 function pageInfo(html){
@@ -979,11 +1092,12 @@ function addManual(){
   finishAddManual();
 }
 function finishAddManual(){
+
 var title=document.getElementById("manualTitle").value.trim(),link=document.getElementById("manualUrl").value.trim();
 if(!title||!link){document.getElementById("manualStatus").textContent="Enter a title and a valid https:// URL.";return}
 var host="";try{host=new URL(link).hostname.replace("www.","")}catch(e){document.getElementById("manualStatus").textContent="That link does not look valid.";return}
 var item={kind:"article",title:title,url:link,summary:document.getElementById("manualSummary").value.trim(),source:host,image:document.getElementById("manualImage").value.trim(),tags:document.getElementById("manualTags").value.trim().split(",").map(function(x){return x.trim()}).filter(Boolean)};
-if(addToPool(item)){document.getElementById("manualStatus").textContent="Added to Discover. Pool size: "+pool.length+"."}
+if(addToPool(item)){document.getElementById("manualStatus").textContent="Added to Discover. Pool size: "+pool.length+".";renderHandAdded()}
 else{document.getElementById("manualStatus").textContent="Already in your pool."}
 ["manualTitle","manualUrl","manualSummary","manualImage","manualTags"].forEach(function(id){document.getElementById(id).value=""});
 }
@@ -1028,6 +1142,7 @@ function mergeBackup(d){
   var ideasAdded=mergeUnique(ideas,d.ideas||[]);
   var feedsAdded=mergeUnique(customFeeds,d.customFeeds||[]);
   var savedAdded=mergeUnique(savedItems,d.savedItems||[]);
+  (d.savedItems||[]).forEach(function(b){if(b.favorite){var li=savedIndexByKey(itemKey(b));if(li!==-1)savedItems[li].favorite=true}});
   mergeStrings(hiddenIds,d.hiddenIds||[]);
   mergeStrings(seenIds,d.seenIds||[]);
   var removed=dropHiddenFromPool();
@@ -1108,7 +1223,7 @@ function importData(event){
 
   reader.readAsText(file);
 }window.addEventListener("error",function(event){var banner=document.getElementById("errorBanner");if(banner){banner.style.display="block";banner.textContent="Script error: "+(event.message||"Unknown error")+" (line "+(event.lineno||"?")+")"}});
-renderFeeds();renderSuggested();renderIdeas();renderBackupInfo();if(window.curioStarterMsg)document.getElementById("feedStatus").textContent=window.curioStarterMsg;showTab("discover");
+renderFeeds();renderSuggested();renderIdeas();renderHandAdded();renderBackupInfo();if(window.curioStarterMsg)document.getElementById("feedStatus").textContent=window.curioStarterMsg;showTab("discover");
 
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register("sw.js").catch(function(e){console.log("Service worker not registered",e)})}
 </script></body></html>
