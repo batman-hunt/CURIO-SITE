@@ -83,7 +83,7 @@ nav button.active{color:var(--ac);background:transparent}
 <button class="ghost" onclick="exportData()">⬇️ Export backup (JSON)</button>
 <button class="ghost" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
 <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
-<div class="muted" style="font-size:12px;margin:10px 0">Curio version 36</div>
+<div class="muted" style="font-size:12px;margin:10px 0">Curio version 37</div>
 <script>
 "use strict";
 var DATA={"feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
@@ -827,20 +827,20 @@ function newConcept(){
 }
 function renderConcept(c,kicker,daily){
   $("conceptCard").innerHTML="<div class='ed'><div class='ed-kicker'>"+esc(kicker)+"</div><div class='ed-title' style='font-size:calc(var(--t-title) - 4px)'>"+esc(c.title)+"</div><div class='ed-sum'>"+esc(c.text)+"</div><p><a class='readlink' href='"+esc(c.url)+"' target='_blank'>Open on Wikipedia ↗</a></p><hr class='rule'><div class='acts'>"
-   +(daily?actBtn("What would you answer?","pencil","copyChallenge()","main"):"")
+   +(daily?actBtn("Ask me a question","pencil","copyChallenge()","main"):"")
    +actBtn("Explain and go further","layers","copyConcept()",daily?"":"main")
    +actBtn("Save to Ideas","bookmark","saveConcept()")
    +(daily?"":actBtn("Another","next","newConcept()"))
-   +"</div>"+(daily?"<div class='muted'><b style='font-weight:500'>What would you answer?</b> copies a prompt. Paste it into Claude or any AI chat. It poses this puzzle, waits for your answer, then tells you what is strong and weak in your reasoning. Totally optional: it is a way to practise thinking.</div><div class='muted' style='margin-top:6px'>The same puzzle all day. Come back tomorrow for a new one.</div>":"")+"</div>";
+   +"</div>"+(daily?"<div class='ed-sum' style='margin:10px 0 6px'><b style=\"font-weight:500;color:var(--tx)\">Your question:</b> What is the conflict in this puzzle? Which assumption would you give up, or what would you do, and why?</div><div class='muted'><b style=\"font-weight:500\">Ask me a question</b> copies a prompt for Claude or any AI chat. It explains the puzzle briefly, asks you one specific question, waits for your answer, then tells you what is strong and weak in your reasoning. Optional: you can also just think about the question above.</div><div class='muted' style='margin-top:6px'>The same puzzle all day. Come back tomorrow for a new one.</div>":"")+"</div>";
 }
 function promptExplain(title,text,url){
   return "Explain \""+title+"\" in simple words, as if to a curious friend. Then name three related ideas worth exploring next, with one line each on how they connect. Finally, give me two questions to think about. Stick to well-established knowledge, and tell me if you are unsure about anything.\n\nWhat I read (Wikipedia): "+text+"\nLink: "+url;
 }
 function promptChallenge(title,text,url){
-  return "Here is a paradox or thought experiment: \""+title+"\".\n\nSummary (Wikipedia): "+text+"\nLink: "+url+"\n\nDo not explain it yet. First ask me: \"What would you answer?\" and wait for my reply. After I answer, tell me what is strong and what is weak in my reasoning, then summarize the main ways thinkers have responded to it. Tell me if you are unsure about anything.";
+  return "Here is a paradox or thought experiment: \""+title+"\".\n\nSummary (Wikipedia): "+text+"\nLink: "+url+"\n\nPlease do this, in order:\n1. Explain the puzzle in 3 or 4 short, simple sentences.\n2. Then ask me ONE specific question that I can answer from your explanation. Make it concrete: either a scenario with a choice (\"what would you do, and why?\") or \"which of these assumptions would you give up, and why?\" with the options listed. Do not ask a vague question like \"what do you think?\".\n3. Stop and wait for my answer. Do not reveal the standard answers yet.\n\nAfter I reply, tell me what is strong and what is weak in my reasoning, then summarize how thinkers have responded. Tell me if you are unsure about anything.";
 }
 function copyConcept(){var c=conceptState.card;if(!c)return;copyText(promptExplain(c.title,c.text,c.url)).then(function(ok){exSay(ok?"Prompt copied. Paste it into Claude to explain it and go further.":"Could not copy automatically. Your browser blocked clipboard access.")})}
-function copyChallenge(){var c=conceptState.card;if(!c)return;copyText(promptChallenge(c.title,c.text,c.url)).then(function(ok){exSay(ok?"Challenge copied. Paste it into Claude, and it will ask what you would answer.":"Could not copy automatically. Your browser blocked clipboard access.")})}
+function copyChallenge(){var c=conceptState.card;if(!c)return;copyText(promptChallenge(c.title,c.text,c.url)).then(function(ok){exSay(ok?"Prompt copied. Paste it into Claude or any AI chat. It will explain the puzzle, then ask you one specific question.":"Could not copy automatically. Your browser blocked clipboard access.")})}
 function saveToNotebook(idea,label){
   for(var i=0;i<ideas.length;i++){if(ideas[i].url&&ideas[i].url===idea.url){exSay("That one is already in your Ideas.");return}}
   ideas.push(idea);persist();renderIdeas();
