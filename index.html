@@ -50,10 +50,14 @@ nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px s
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;width:auto;padding:6px 4px;margin:0;background:transparent;color:var(--mu);font:11px var(--sans);border:0;border-radius:0}
 nav button.active{color:var(--ac);background:transparent}
 .surprise{position:sticky;bottom:72px;z-index:5;margin-top:18px;padding:16px;font:600 16px var(--sans);box-shadow:0 0 0 10px var(--bg)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.dot.ok{background:#4ade80}.dot.warn{background:#fbbf24}.dot.bad{background:#f87171}.dot.new{background:var(--ln)}
+.fh{font-size:13px;color:var(--mu)}
+details.fh summary{cursor:pointer}
 .swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
 </style></head><body><div id="errorBanner" style="display:none;background:#f87171;color:#1a1a1a;padding:10px 14px;font-size:13px"></div>
 <div id="tab-discover"><div class="hdr"><span class="eyebrow">Discover</span></div><div id="backupNudge"></div><div class="filters"><select id="srcFilter" onchange="setFilter()" style="flex:1 1 140px;min-width:0"><option value="">All sources</option></select><select id="timeFilter" onchange="setFilter()" style="flex:1 1 120px;min-width:0"><option value="0">Any length</option><option value="2">Up to 2 min</option><option value="5">Up to 5 min</option><option value="10">Up to 10 min</option><option value="20">Up to 20 min</option></select><input id="qFilter" placeholder="Search, then Enter" onchange="setFilter()" style="flex:2 1 160px;min-width:0"></div><div style="margin:6px 0"><button class="act" data-icon="clock" onclick="toggleRecent()">Recently shown</button></div><div id="recentPanel"></div><div id="status">Your discovery pool is empty. Refresh feeds or add a link.</div><div id="card"></div><button class="surprise" onclick="discover()">Surprise me with something new</button></div>
-<div id="tab-feeds" style="display:none"><div class="hdr"><span class="eyebrow">Feeds</span></div><div id="feedStatus">Tap “Refresh feeds” to add recent articles to Discover.</div><button onclick="refreshAll()">↻ Refresh all feeds</button><button class="ghost" onclick="cleanOrphans()">🧹 Remove articles from feeds I removed</button><div id="feedList"></div><div style="margin-top:20px" class="eyebrow">Add your own feed</div><label>Feed name<input id="feedName" placeholder="e.g. My favorite blog"></label><label>RSS / Atom URL<input id="feedUrl" type="url" placeholder="https://example.com/feed"></label><button onclick="addFeed()">＋ Add this feed</button><div style="margin-top:20px" class="eyebrow">Your own proxy (optional)</div><div class="muted" style="font-size:13px">Paste the address of your own Cloudflare Worker (see the setup notes). Leave blank to use the public proxies.</div><input id="proxyUrl" type="url" placeholder="https://curio-proxy.yourname.workers.dev"><button class="ghost" onclick="saveProxy()">Save proxy</button><div id="proxyStatus" class="muted" style="font-size:13px"></div><div style="margin-top:20px" class="eyebrow">Suggested feeds</div><div id="suggestedFeeds"></div></div>
+<div id="tab-feeds" style="display:none"><div class="hdr"><span class="eyebrow">Feeds</span></div><div id="feedStatus">Tap “Refresh feeds” to add recent articles to Discover.</div><div id="refreshReport"></div><button onclick="refreshAll()">↻ Refresh all feeds</button><button class="ghost" onclick="cleanOrphans()">🧹 Remove articles from feeds I removed</button><div id="feedHealth"></div><div id="feedList"></div><div style="margin-top:20px" class="eyebrow">Add your own feed</div><label>Feed name<input id="feedName" placeholder="e.g. My favorite blog"></label><label>RSS / Atom URL<input id="feedUrl" type="url" placeholder="https://example.com/feed"></label><button onclick="addFeed()">＋ Add this feed</button><div style="margin-top:20px" class="eyebrow">Your own proxy (optional)</div><div class="muted" style="font-size:13px">Paste the address of your own Cloudflare Worker (see the setup notes). Leave blank to use the public proxies.</div><input id="proxyUrl" type="url" placeholder="https://curio-proxy.yourname.workers.dev"><button class="ghost" onclick="saveProxy()">Save proxy</button><button class="ghost" onclick="testProxy()">Test proxy</button><div id="proxyStatus" class="muted" style="font-size:13px"></div><div style="margin-top:20px" class="eyebrow">Suggested feeds</div><div id="suggestedFeeds"></div></div>
 <div id="tab-explore" style="display:none"><div class="hdr"><span class="eyebrow">Explore</span></div>
 <div id="exStatus" class="statusline">Search what you have collected, meet a concept, or hear a thinker.</div>
 <div class="sec" style="margin-top:6px;border-top:0;padding-top:0">Search my stuff</div>
@@ -84,7 +88,7 @@ nav button.active{color:var(--ac);background:transparent}
 <button class="ghost" onclick="exportData()">⬇️ Export backup (JSON)</button>
 <button class="ghost" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
 <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
-<div class="muted" style="font-size:12px;margin:10px 0">Curio version 38</div>
+<div class="muted" style="font-size:12px;margin:10px 0">Curio version 39</div>
 <script>
 "use strict";
 var DATA={"feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
@@ -975,6 +979,101 @@ function saveQuote(){
   var q=thoughtState.q;if(!q)return;
   saveToNotebook({kind:"idea",text:q.text,source:q.src||"Wikiquote",author:q.name,explain:"",tags:["quote"],url:quoteUrl(q)+"#q-"+hashStr(q.text),image:"",notebook:true},"Quote");
 }
+var feedHealth={},lastFailed=[],feedFilter="all";
+function loadHealth(){try{var d=JSON.parse(localStorage.getItem("curio.health"));if(d&&typeof d==="object")feedHealth=d}catch(e){}}
+function saveHealth(){try{localStorage.setItem("curio.health",JSON.stringify(feedHealth))}catch(e){}}
+function recordHealth(url,ok,info){
+  var h=feedHealth[url]||(feedHealth[url]={last:"",okAt:0,failAt:0,streak:0,err:"",items:0});
+  if(ok){h.last="ok";h.okAt=Date.now();h.streak=0;h.err="";h.items=info||0}
+  else{h.last="fail";h.failAt=Date.now();h.streak=(h.streak||0)+1;h.err=String(info||"").slice(0,300)}
+  saveHealth();
+}
+function ago(ts){
+  var m=Math.round((Date.now()-ts)/60000);
+  if(m<1)return "just now";
+  if(m<60)return m+" min ago";
+  var h=Math.round(m/60);
+  if(h<24)return h+" h ago";
+  var d=Math.round(h/24);
+  return d+" day"+(d===1?"":"s")+" ago";
+}
+function shortReason(m){
+  m=String(m||"");
+  if(/does not advertise/.test(m))return "the site does not advertise a feed address";
+  if(/could not open the site/.test(m))return "could not open the site to find its feed";
+  if(/All routes failed/.test(m))return "could not reach it through any route"+(ownProxy?"":" (no personal proxy set)");
+  if(/not a feed|Invalid feed|No entries/i.test(m))return "that address does not return a feed";
+  var h=m.match(/HTTP (\d+)/);
+  if(h)return "the site answered with an error ("+h[1]+")";
+  return m.slice(0,90)||"unknown problem";
+}
+function feedStateFor(url){
+  var h=feedHealth[url];
+  if(!h||!h.last)return {k:"new",label:"Not refreshed yet"};
+  if(h.last==="ok")return {k:"ok",label:"Working · refreshed "+ago(h.okAt)+" · "+h.items+" articles listed"};
+  return {k:(h.streak>=3||!h.okAt)?"bad":"warn",label:"Failing ("+h.streak+" attempt"+(h.streak===1?"":"s")+" in a row) · "+(h.okAt?"last worked "+ago(h.okAt):"has never loaded"),err:h.err};
+}
+function setFeedFilter(k){feedFilter=k;renderFeeds()}
+function refreshMany(idxs){
+  var st=document.getElementById("feedStatus"),rep=document.getElementById("refreshReport");
+  if(rep)rep.innerHTML="";
+  st.textContent="Refreshing 0 of "+idxs.length+" feeds…";
+  return runLimited(idxs.length,2,function(n){
+    var f=allFeeds()[idxs[n]];
+    return refreshFeedPromise(idxs[n]).then(function(added){
+      return {ok:true,added:added,name:f.name,url:f.url};
+    }).catch(function(e){
+      return {ok:false,added:0,name:f.name,url:f.url,err:(e&&e.message)||"failed"};
+    });
+  }).then(function(out){
+    var added=0,failed=[],i;
+    for(i=0;i<out.length;i++){added+=out[i].added;if(!out[i].ok)failed.push(out[i])}
+    var msg="Finished: "+added+" new item"+(added===1?"":"s")+" added";
+    if(failed.length)msg+=", "+failed.length+" feed"+(failed.length===1?"":"s")+" could not load";
+    st.textContent=msg+". Discover pool: "+pool.length+" items.";
+    lastFailed=failed.map(function(x){return x.url});
+    if(rep){
+      if(!failed.length)rep.innerHTML=out.length>1?"<p class='fh'>All "+out.length+" feeds loaded.</p>":"";
+      else{
+        var h="<div class='card'><div class='title'>Could not load ("+failed.length+")</div>";
+        for(i=0;i<failed.length;i++)h+="<p style='margin:6px 0'><b style='font-weight:500'>"+esc(failed[i].name)+"</b><br><span class='fh'>"+esc(shortReason(failed[i].err))+"</span></p>";
+        h+="<button class='small' onclick='retryFailed()'>↻ Retry the failed ones</button></div>";
+        rep.innerHTML=h;
+      }
+    }
+    renderFeeds();
+    return out;
+  });
+}
+function refreshAll(){
+  var idxs=[],n=allFeeds().length;
+  for(var i=0;i<n;i++)idxs.push(i);
+  return refreshMany(idxs);
+}
+function retryFailed(){
+  var idxs=[],all=allFeeds();
+  for(var i=0;i<all.length;i++){if(lastFailed.indexOf(all[i].url)!==-1)idxs.push(i)}
+  if(!idxs.length){document.getElementById("feedStatus").textContent="Nothing to retry.";return Promise.resolve([])}
+  return refreshMany(idxs);
+}
+function testProxy(){
+  var st=document.getElementById("proxyStatus");
+  if(!ownProxy){st.textContent="No proxy is saved yet. Paste your address and tap Save proxy first.";return}
+  st.textContent="Testing your proxy…";
+  tryFetch(ownProxy+"/?url="+encodeURIComponent("https://example.com/")).then(function(t){
+    st.textContent=/Example Domain/i.test(t)?"Your proxy works.":"The proxy answered, but not with the expected page. Check that the worker uses the code from worker.js.";
+  }).catch(function(e){
+    st.textContent="Your proxy did not work: "+(e&&e.message?e.message:"no answer")+". Check the address, or redeploy the worker.";
+  });
+}
+function restoreProxyFrom(d){
+  if(!d||!d.proxy||ownProxy)return "";
+  if(!/^https:\/\/[^\s?#]+$/i.test(String(d.proxy)))return "";
+  ownProxy=String(d.proxy).replace(/\/+$/,"");
+  try{localStorage.setItem("curio.proxy",ownProxy)}catch(e){}
+  var el=document.getElementById("proxyUrl");if(el)el.value=ownProxy;
+  return " Your proxy address was restored.";
+}
 function loadProxy(){
   try{var v=localStorage.getItem("curio.proxy");if(v){ownProxy=v;var el=document.getElementById("proxyUrl");if(el)el.value=v}}catch(e){showStorageError("Could not read proxy setting: "+e.message)}
 }
@@ -987,7 +1086,7 @@ function saveProxy(){
   try{if(v)localStorage.setItem("curio.proxy",v);else localStorage.removeItem("curio.proxy")}catch(e){showStorageError("Could not save proxy setting: "+e.message)}
   st.textContent=v?"Saved. Curio will try this proxy before the public ones.":"Cleared. Using public proxies.";
 }
-load();loadSeen();trimPool();purgeTakeawaysFromPool();loadProxy();applyStarterFeeds();fixFeedAddresses();dropFormerBuiltins();loadRevisit();loadArchiveState();loadRecent();
+load();loadSeen();trimPool();purgeTakeawaysFromPool();loadProxy();applyStarterFeeds();fixFeedAddresses();dropFormerBuiltins();loadRevisit();loadArchiveState();loadRecent();loadHealth();
 function allFeeds(){return BUILTIN_FEEDS.concat(customFeeds)}
 function addToPool(item,deferPersist){
   if(!item)return false;
@@ -1302,9 +1401,16 @@ function olderLabel(url){
   return st.done?" ✓":(st.loaded?" ("+st.loaded+" so far)":"");
 }
 function renderFeeds(){
-var fs=allFeeds();var html="";
-for(var i=0;i<fs.length;i++){html+="<div class='card'><div class='title'>"+esc(fs[i].name)+"</div><p class='muted'>"+esc(fs[i].url)+"</p><button class='small' onclick='refreshFeed("+i+")'>🔄 Refresh this feed</button><button class='small ghost' onclick='loadOlder("+i+")'>⏪ Load older posts"+olderLabel(fs[i].url)+"</button>"+(i>=BUILTIN_FEEDS.length?"<button class='small ghost' onclick='removeFeed("+i+")'>Remove</button>":"")+"</div>"}
-document.getElementById("feedList").innerHTML=html;
+var fs=allFeeds(),html="",i,c={ok:0,warn:0,bad:0,new:0};
+for(i=0;i<fs.length;i++)c[feedStateFor(fs[i].url).k]++;
+var failing=c.warn+c.bad,hh=document.getElementById("feedHealth");
+if(hh)hh.innerHTML=fs.length?"<div class='fh'>"+c.ok+" working · "+failing+" failing · "+c.new+" not refreshed yet</div><div style='margin:8px 0'><button class='chip"+(feedFilter==="all"?" on":"")+"' onclick=\"setFeedFilter('all')\">All</button><button class='chip"+(feedFilter==="failing"?" on":"")+"' onclick=\"setFeedFilter('failing')\">Failing ("+failing+")</button></div>":"";
+for(i=0;i<fs.length;i++){
+  var st=feedStateFor(fs[i].url);
+  if(feedFilter==="failing"&&st.k!=="warn"&&st.k!=="bad")continue;
+  html+="<div class='card'><div class='title'><span class='dot "+st.k+"'></span>"+esc(fs[i].name)+"</div><p class='fh' style='margin:2px 0'>"+esc(st.label)+"</p>"+(st.err?"<details class='fh'><summary>"+esc(shortReason(st.err))+"</summary><p>"+esc(st.err)+"</p></details>":"")+"<p class='muted' style='margin:4px 0 6px;word-break:break-all'>"+esc(fs[i].url)+"</p><button class='small' onclick='refreshFeed("+i+")'>🔄 Refresh this feed</button><button class='small ghost' onclick='loadOlder("+i+")'>⏪ Load older posts"+olderLabel(fs[i].url)+"</button>"+(i>=BUILTIN_FEEDS.length?"<button class='small ghost' onclick='removeFeed("+i+")'>Remove</button>":"")+"</div>";
+}
+document.getElementById("feedList").innerHTML=html||(feedFilter==="failing"?"<p class='muted'>No failing feeds right now.</p>":"");
 }
 function resolveFeed(f){
   if(!f.discover)return Promise.resolve();
@@ -1333,10 +1439,13 @@ function refreshFeedPromise(i){
       if(addToPool(items[j],true))added++;
     }
     if(added||window.curioDirty){persist();window.curioDirty=false}
+    recordHealth(f.url,true,items.length);
     document.getElementById("feedStatus").textContent=esc(f.name)+": "+added+" new item"+(added===1?"":"s")+" added. The feed listed "+items.length+" recent articles, and "+(items.length-added)+" were already in your pool or hidden. (via "+esc(result.route)+")";
     renderFeeds();
     return added;
   }).catch(function(e){
+    recordHealth(f.url,false,e&&e.message);
+    renderFeeds();
     document.getElementById("feedStatus").textContent="Could not load "+esc(f.name)+": "+esc(e.message)+(ownProxy||!/All routes failed/.test(e.message)?"":" · No personal proxy is set on this device. Settings are per device, so open Feeds > Your own proxy and paste your worker address.");
     throw e;
   });
@@ -1358,30 +1467,6 @@ function runLimited(n,limit,fn){
     }
     function launch(){while(active<limit&&next<n){run(next++)}}
     launch();
-  });
-}
-function refreshAll(){
-  var feeds=allFeeds();
-  document.getElementById("feedStatus").textContent="Refreshing 0 of "+feeds.length+" feeds…";
-
-  var results=runLimited(feeds.length,2,function(index){
-    return refreshFeedPromise(index).then(function(added){
-      return {ok:true,added:added};
-    }).catch(function(){
-      return {ok:false,added:0};
-    });
-  });
-
-  results.then(function(outcomes){
-    var added=0,failed=0;
-    for(var i=0;i<outcomes.length;i++){
-      added+=outcomes[i].added;
-      if(!outcomes[i].ok)failed++;
-    }
-    var message="Finished: "+added+" new item"+(added===1?"":"s")+" added";
-    if(failed)message+=", "+failed+" feed"+(failed===1?"":"s")+" could not load";
-    document.getElementById("feedStatus").textContent=message+". Discover pool: "+pool.length+" items.";
-    renderFeeds();
   });
 }
 function normalizeFeedUrl(url){
@@ -1444,6 +1529,7 @@ function removeFeed(i){
     removed=before-pool.length;
   }
   if(archiveState[f.url]){delete archiveState[f.url];saveArchiveState()}
+  if(feedHealth[f.url]){delete feedHealth[f.url];saveHealth()}
   persist();renderFeeds();renderSuggested();
   document.getElementById("feedStatus").textContent="Removed "+f.name+(removed?" and its "+removed+" articles from your pool.":".");
   if(removed)poolChangedNotice("Your pool changed. Tap Surprise me for a fresh card.");
@@ -1565,7 +1651,7 @@ else{document.getElementById("manualStatus").textContent="Already in your pool."
 ["manualTitle","manualUrl","manualSummary","manualImage","manualTags"].forEach(function(id){document.getElementById(id).value=""});
 }
 function exportData(){
-var blob=new Blob([JSON.stringify({pool:pool,ideas:ideas,customFeeds:customFeeds,interests:interests,savedItems:savedItems,hiddenIds:hiddenIds,seenIds:seenIds},null,2)],{type:"application/json"});
+var blob=new Blob([JSON.stringify({pool:pool,ideas:ideas,customFeeds:customFeeds,interests:interests,savedItems:savedItems,hiddenIds:hiddenIds,seenIds:seenIds,proxy:ownProxy},null,2)],{type:"application/json"});
 var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="curio-backup.json";a.click();
 try{localStorage.setItem("curio.lastBackup",String(Date.now()))}catch(e){}
 renderBackupInfo();
@@ -1601,6 +1687,7 @@ function dropHiddenFromPool(){
   return before-pool.length;
 }
 function mergeBackup(d){
+  var px=restoreProxyFrom(d);
   var poolAdded=mergeUnique(pool,d.pool||[]);
   var ideasAdded=mergeUnique(ideas,d.ideas||[]);
   var feedsAdded=mergeUnique(customFeeds,d.customFeeds||[]);
@@ -1626,10 +1713,11 @@ function mergeBackup(d){
     "Merged backup. Added — pool: "+poolAdded+", ideas: "+ideasAdded+
     ", custom feeds: "+feedsAdded+", saved: "+savedAdded+
     ". Current totals — pool: "+pool.length+", ideas: "+ideas.length+
-    ", saved: "+savedItems.length+".";
+    ", saved: "+savedItems.length+"."+px;
 }
 
 function replaceBackup(d){
+  var px=restoreProxyFrom(d);
   pool=d.pool||[];
   ideas=d.ideas||[];
   customFeeds=d.customFeeds||[];
@@ -1647,7 +1735,7 @@ function replaceBackup(d){
 
   document.getElementById("ideaStatus").textContent=
     "Backup replaced current data. Pool: "+pool.length+", ideas: "+ideas.length+
-    ", custom feeds: "+customFeeds.length+", saved: "+savedItems.length+".";
+    ", custom feeds: "+customFeeds.length+", saved: "+savedItems.length+"."+px;
 }
 
 function importData(event){
@@ -1673,7 +1761,8 @@ function importData(event){
       "Ideas: "+((d.ideas||[]).length)+"\n"+
       "Custom feeds: "+((d.customFeeds||[]).length)+"\n"+
       "Saved items: "+((d.savedItems||[]).length)+"\n"+
-      "Hidden items: "+((d.hiddenIds||[]).length)
+      "Hidden items: "+((d.hiddenIds||[]).length)+"\n"+
+      "Proxy address: "+(d.proxy?"included":"not included")
     );
 
     if(merge)mergeBackup(d);
