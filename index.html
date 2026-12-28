@@ -49,9 +49,10 @@ hr.rule{border:0;border-top:1px solid var(--ln);margin:16px 0 8px}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px max(0px,calc((100vw - 720px)/2));z-index:10}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;width:auto;padding:6px 4px;margin:0;background:transparent;color:var(--mu);font:11px var(--sans);border:0;border-radius:0}
 nav button.active{color:var(--ac);background:transparent}
+.surprise{position:sticky;bottom:72px;z-index:5;margin-top:18px;padding:16px;font:600 16px var(--sans);box-shadow:0 0 0 10px var(--bg)}
 .swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
 </style></head><body><div id="errorBanner" style="display:none;background:#f87171;color:#1a1a1a;padding:10px 14px;font-size:13px"></div>
-<div id="tab-discover"><div class="hdr"><span class="eyebrow">Discover</span></div><div id="backupNudge"></div><div class="filters"><select id="srcFilter" onchange="setFilter()" style="flex:1 1 140px;min-width:0"><option value="">All sources</option></select><select id="timeFilter" onchange="setFilter()" style="flex:1 1 120px;min-width:0"><option value="0">Any length</option><option value="2">Up to 2 min</option><option value="5">Up to 5 min</option><option value="10">Up to 10 min</option><option value="20">Up to 20 min</option></select><input id="qFilter" placeholder="Search, then Enter" onchange="setFilter()" style="flex:2 1 160px;min-width:0"></div><div style="margin:6px 0"><button class="act" data-icon="clock" onclick="toggleRecent()">Recently shown</button></div><div id="recentPanel"></div><div id="status">Your discovery pool is empty. Refresh feeds or add a link.</div><div id="card"></div><button class="ghost" onclick="discover()">Surprise me with something new</button></div>
+<div id="tab-discover"><div class="hdr"><span class="eyebrow">Discover</span></div><div id="backupNudge"></div><div class="filters"><select id="srcFilter" onchange="setFilter()" style="flex:1 1 140px;min-width:0"><option value="">All sources</option></select><select id="timeFilter" onchange="setFilter()" style="flex:1 1 120px;min-width:0"><option value="0">Any length</option><option value="2">Up to 2 min</option><option value="5">Up to 5 min</option><option value="10">Up to 10 min</option><option value="20">Up to 20 min</option></select><input id="qFilter" placeholder="Search, then Enter" onchange="setFilter()" style="flex:2 1 160px;min-width:0"></div><div style="margin:6px 0"><button class="act" data-icon="clock" onclick="toggleRecent()">Recently shown</button></div><div id="recentPanel"></div><div id="status">Your discovery pool is empty. Refresh feeds or add a link.</div><div id="card"></div><button class="surprise" onclick="discover()">Surprise me with something new</button></div>
 <div id="tab-feeds" style="display:none"><div class="hdr"><span class="eyebrow">Feeds</span></div><div id="feedStatus">Tap “Refresh feeds” to add recent articles to Discover.</div><button onclick="refreshAll()">↻ Refresh all feeds</button><button class="ghost" onclick="cleanOrphans()">🧹 Remove articles from feeds I removed</button><div id="feedList"></div><div style="margin-top:20px" class="eyebrow">Add your own feed</div><label>Feed name<input id="feedName" placeholder="e.g. My favorite blog"></label><label>RSS / Atom URL<input id="feedUrl" type="url" placeholder="https://example.com/feed"></label><button onclick="addFeed()">＋ Add this feed</button><div style="margin-top:20px" class="eyebrow">Your own proxy (optional)</div><div class="muted" style="font-size:13px">Paste the address of your own Cloudflare Worker (see the setup notes). Leave blank to use the public proxies.</div><input id="proxyUrl" type="url" placeholder="https://curio-proxy.yourname.workers.dev"><button class="ghost" onclick="saveProxy()">Save proxy</button><div id="proxyStatus" class="muted" style="font-size:13px"></div><div style="margin-top:20px" class="eyebrow">Suggested feeds</div><div id="suggestedFeeds"></div></div>
 <div id="tab-explore" style="display:none"><div class="hdr"><span class="eyebrow">Explore</span></div>
 <div id="exStatus" class="statusline">Search what you have collected, meet a concept, or hear a thinker.</div>
@@ -83,7 +84,7 @@ nav button.active{color:var(--ac);background:transparent}
 <button class="ghost" onclick="exportData()">⬇️ Export backup (JSON)</button>
 <button class="ghost" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
 <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
-<div class="muted" style="font-size:12px;margin:10px 0">Curio version 37</div>
+<div class="muted" style="font-size:12px;margin:10px 0">Curio version 38</div>
 <script>
 "use strict";
 var DATA={"feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
@@ -167,11 +168,25 @@ var STARTER_FEEDS_2=[
 ];
 var STARTER_FEEDS_4=[
 {name:"Undark (science and society)",url:"https://undark.org/",discover:true},
-{name:"The Conversation (expert explainers)",url:"https://theconversation.com/",discover:true},
-{name:"Behavioral Scientist (psychology essays)",url:"https://behavioralscientist.org/",discover:true},
+{name:"The Conversation (expert explainers)",url:"https://theconversation.com/global/articles.atom"},
+{name:"Behavioral Scientist (psychology essays)",url:"https://behavioralscientist.org/feed/"},
 {name:"Open Culture (ideas, culture, science)",url:"https://www.openculture.com/",discover:true},
-{name:"The Public Domain Review (history and ideas)",url:"https://publicdomainreview.org/",discover:true}
+{name:"The Public Domain Review (history and ideas)",url:"https://publicdomainreview.org/rss.xml"}
 ];
+function fixFeedAddresses(){
+  try{
+    if(localStorage.getItem("curio.fixfeeds38"))return;
+    var map={"https://publicdomainreview.org/":"https://publicdomainreview.org/rss.xml","https://behavioralscientist.org/":"https://behavioralscientist.org/feed/","https://theconversation.com/":"https://theconversation.com/global/articles.atom"};
+    var n=0;
+    for(var i=0;i<customFeeds.length;i++){
+      var f=customFeeds[i];
+      if(map[f.url]){f.url=map[f.url];delete f.discover;n++}
+    }
+    if(n)persist();
+    localStorage.setItem("curio.fixfeeds38","1");
+    if(n)window.curioStarterMsg=(window.curioStarterMsg?window.curioStarterMsg+" ":"")+"Updated the addresses of "+n+" feeds to their real feed addresses. Tap Refresh all feeds.";
+  }catch(e){showStorageError("Could not update feed addresses: "+e.message)}
+}
 function dropFormerBuiltins(){
   try{
     if(localStorage.getItem("curio.dropbuiltin36"))return;
@@ -972,7 +987,7 @@ function saveProxy(){
   try{if(v)localStorage.setItem("curio.proxy",v);else localStorage.removeItem("curio.proxy")}catch(e){showStorageError("Could not save proxy setting: "+e.message)}
   st.textContent=v?"Saved. Curio will try this proxy before the public ones.":"Cleared. Using public proxies.";
 }
-load();loadSeen();trimPool();purgeTakeawaysFromPool();loadProxy();applyStarterFeeds();dropFormerBuiltins();loadRevisit();loadArchiveState();loadRecent();
+load();loadSeen();trimPool();purgeTakeawaysFromPool();loadProxy();applyStarterFeeds();fixFeedAddresses();dropFormerBuiltins();loadRevisit();loadArchiveState();loadRecent();
 function allFeeds(){return BUILTIN_FEEDS.concat(customFeeds)}
 function addToPool(item,deferPersist){
   if(!item)return false;
@@ -1297,6 +1312,8 @@ function resolveFeed(f){
     var found=findFeedLink(r.text,f.url);
     if(!found)throw new Error("this site does not advertise a feed address. Remove it, or paste its real feed address");
     f.url=found;delete f.discover;persist();renderFeeds();
+  },function(e){
+    throw new Error("could not open the site to look for its feed ("+e.message+")");
   });
 }
 function refreshFeedPromise(i){
@@ -1320,7 +1337,7 @@ function refreshFeedPromise(i){
     renderFeeds();
     return added;
   }).catch(function(e){
-    document.getElementById("feedStatus").textContent="Could not load "+esc(f.name)+": "+esc(e.message);
+    document.getElementById("feedStatus").textContent="Could not load "+esc(f.name)+": "+esc(e.message)+(ownProxy||!/All routes failed/.test(e.message)?"":" · No personal proxy is set on this device. Settings are per device, so open Feeds > Your own proxy and paste your worker address.");
     throw e;
   });
 }
