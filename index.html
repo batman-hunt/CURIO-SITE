@@ -43,7 +43,6 @@ label{display:block;font-size:13px;color:var(--mu);margin:8px 0 4px}
 .readlink{font-size:14px}
 hr.rule{border:0;border-top:1px solid var(--ln);margin:16px 0 8px}
 .acts{display:flex;flex-wrap:wrap;align-items:center}
-.moreBox{display:none}
 .quote{font:italic 21px/1.5 var(--serif);color:var(--tx);border-left:2px solid var(--ac);padding-left:14px;margin:8px 0}
 .pill{display:inline-block;font-size:12px;background:var(--cd);color:var(--mu);border:1px solid var(--ln);padding:3px 10px;border-radius:30px;margin:3px 4px 3px 0}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--ln);display:flex;justify-content:center;padding:6px max(0px,calc((100vw - 720px)/2));z-index:10}
@@ -88,7 +87,7 @@ details.fh summary{cursor:pointer}
 <button class="ghost" onclick="exportData()">⬇️ Export backup (JSON)</button>
 <button class="ghost" onclick="document.getElementById('importFile').click()">⬆️ Import backup</button>
 <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
-<div class="muted" style="font-size:12px;margin:10px 0">Curio version 39</div>
+<div class="muted" style="font-size:12px;margin:10px 0">Curio version 40</div>
 <script>
 "use strict";
 var DATA={"feeds": [{"name": "Nautilus", "url": "https://nautil.us/feed"}, {"name": "Quanta Magazine", "url": "https://www.quantamagazine.org/feed/"}, {"name": "Aeon", "url": "https://aeon.co/feed.rss"}]};
@@ -653,10 +652,6 @@ function renderAppearance(){
 }
 function setTheme(k){appearance.theme=k;saveAppearance();applyAppearance();renderAppearance()}
 function setSize(k){appearance.size=k;saveAppearance();applyAppearance();renderAppearance()}
-function toggleMore(){
-  var m=document.getElementById("moreBox");if(!m)return;
-  m.style.display=(m.style.display==="flex")?"none":"flex";
-}
 function goDeeper(i){
   var c=pool[i];if(!c)return;
   var p="Read this article and explain it in simple words, as if to a curious friend. Then name three related ideas worth exploring next, with one line each on how they connect. Finally, give me two questions to think about. Use only what is in the article. If you cannot open the link or are unsure about something, say so instead of guessing.\n\nTitle: "+(c.title||"")+"\nSource: "+(c.source||"")+"\nLink: "+(c.url||"")+"\nSummary from the feed: "+(c.summary||"");
@@ -1105,37 +1100,32 @@ function addToPool(item,deferPersist){
   return true;
 }
 function itemTags(c){var t=[];if(c.tags&&c.tags.length)t=t.concat(c.tags);if(c.source)t.push(c.source);return t}
-function boost(tags,delta){for(var i=0;i<tags.length;i++){var t=tags[i];interests[t]=(interests[t]||0)+delta;if(interests[t]<-5)interests[t]=-5;if(interests[t]>10)interests[t]=10}persist()}
 function seenLookup(){var m=Object.create(null);for(var q=0;q<seenIds.length;q++)m[seenIds[q]]=true;return m}
 function unseenCount(){
   var m=seenLookup(),n=0;
   for(var i=0;i<pool.length;i++){var k=itemKey(pool[i]);if(!m[k]&&skippedIds.indexOf(k)===-1)n++}
   return n;
 }
+function pickGroup(c,names){
+  if(c.kind==="idea")return "\u0001ideas";
+  var src=c.source||"";
+  return names[src]?src:"\u0001other";
+}
 function weightedPick(allowSeen,excludeIndex){
-var seen=seenLookup();
-var weights=[],total=0;
-for(var i=0;i<pool.length;i++){
-  if(i===excludeIndex)continue;
-  var c=pool[i];
-  var k=itemKey(c);
-  if(skippedIds.indexOf(k)!==-1)continue;
-  if(!matchesFilter(c))continue;
-  if(!allowSeen&&seen[k])continue;
-  var tags=itemTags(c);
-  var s=1;
-  for(var j=0;j<tags.length;j++){s+=(interests[tags[j]]||0)}
-  if(s<0.1)s=0.1;
-  weights.push({index:i,score:s});
-  total+=s;
-}
-if(!weights.length)return -1;
-var r=Math.random()*total;
-for(var m=0;m<weights.length;m++){
-  r-=weights[m].score;
-  if(r<=0)return weights[m].index;
-}
-return weights[weights.length-1].index;
+  var seen=seenLookup(),names=feedNameSet(),groups=Object.create(null),keys=[];
+  for(var i=0;i<pool.length;i++){
+    if(i===excludeIndex)continue;
+    var c=pool[i],k=itemKey(c);
+    if(skippedIds.indexOf(k)!==-1)continue;
+    if(!matchesFilter(c))continue;
+    if(!allowSeen&&seen[k])continue;
+    var g=pickGroup(c,names);
+    if(!groups[g]){groups[g]=[];keys.push(g)}
+    groups[g].push(i);
+  }
+  if(!keys.length)return -1;
+  var list=groups[keys[Math.floor(Math.random()*keys.length)]];
+  return list[Math.floor(Math.random()*list.length)];
 }
 function matchesFilter(c){
   if(filterSrc&&(c.source||"")!==filterSrc)return false;
@@ -1236,8 +1226,7 @@ else{html+="<div class='ed-kicker'><span>"+esc(c.source)+"</span><span>·</span>
 html+="<div>"+tagHtml+"</div><hr class='rule'>";
 var fav=!isIdea&&isFavorite(c);
 html+="<div class='acts'>"+actBtn("Back","back","goBack()")+(isIdea?"":actBtn(fav?"Favorited":"Favorite","star","toggleFavorite("+i+")",fav?"on":""))+actBtn("Save","bookmark","saveItem("+i+")")+actBtn("Next","next","skipItem("+i+")","main")+"</div>";
-html+="<div class='acts'>"+(isIdea?"":actBtn("Takeaway","pencil","showTakeaway()")+actBtn("Go deeper","layers","goDeeper("+i+")"))+actBtn("More","dots","toggleMore()")+"</div>";
-html+="<div id='moreBox' class='acts moreBox'>"+actBtn("More like this","heart","likeItem("+i+")")+actBtn("Less like this","down","dislikeItem("+i+")")+actBtn("Hide","x","hideItem("+i+")")+"</div>";
+html+="<div class='acts'>"+(isIdea?"":actBtn("Takeaway","pencil","showTakeaway()")+actBtn("Go deeper","layers","goDeeper("+i+")"))+actBtn("Hide","x","hideItem("+i+")")+"</div>";
 html+="<div id='takeawayBox' style='display:none;margin-top:10px'><textarea id='takeawayText' placeholder='One line: what did you learn, or what do you want to remember?'></textarea><button class='small' onclick='saveTakeaway("+i+")'>Save to Ideas</button></div></div>";
 document.getElementById("card").innerHTML=html;
 }
@@ -1253,23 +1242,8 @@ function pickAnother(excludeIndex){
   discover(pickIndex(excludeIndex));
 }
 
-function likeItem(i){
-  var c=pool[i];
-  boost(itemTags(c),1);
-  window.curioActionMessage="Noted: more like "+esc(c.title||"this idea")+". Interest updated.";
-  pickAnother(i);
-}
-
-function dislikeItem(i){
-  var c=pool[i];
-  boost(itemTags(c),-1);
-  window.curioActionMessage="Noted: less like "+esc(c.title||"this idea")+". Interest updated.";
-  pickAnother(i);
-}
-
 function saveItem(i){
   var c=pool[i];
-  boost(itemTags(c),1);
   var key=c.url||("idea:"+c.text);
   var exists=false;
   for(var j=0;j<savedItems.length;j++){
